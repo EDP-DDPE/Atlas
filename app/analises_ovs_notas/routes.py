@@ -216,6 +216,13 @@ def montar_status(historico, tipo, tem_estudo=False):
         "encerrado": situacao == "finalizado",   # finalizados só têm "Visualizar"
     }
 
+def _linhas(modelo, ordem):
+    """ Todas as linhas da tabela como tuplas nomeadas (r.OV, r.STATUS_OV...),
+    sem montar objetos ORM nem colocá-los na sessão: nas listagens de ~10 mil
+    notas e status isso era boa parte do tempo. """
+    return db.session.query(*modelo.__table__.columns).order_by(ordem).all()
+
+
 @analises_ovs_notas_bp.route("/analises_ovs_notas", methods=["GET"])
 @requires_permission("visualizar")
 def listar():
@@ -226,10 +233,10 @@ def listar():
 @analises_ovs_notas_bp.route("/analises_ovs_notas/api/ovs", methods=["GET"])
 @requires_permission("visualizar")
 def api_listar_ovs():
-    ovs = OvsExtraidas.query.order_by(OvsExtraidas.ID_OVS_EXTRAIDAS.desc()).all()
+    ovs = _linhas(OvsExtraidas, OvsExtraidas.ID_OVS_EXTRAIDAS.desc())
 
     historico_map = defaultdict(list)
-    for s in StatusOvs.query.order_by(StatusOvs.ID_STATUS_OVS).all():
+    for s in _linhas(StatusOvs, StatusOvs.ID_STATUS_OVS):
         historico_map[s.OV].append(s)   # ascendente → o último da lista é o mais recente
 
 
@@ -288,9 +295,9 @@ def registrar_status_ov(id):
 @analises_ovs_notas_bp.route("/analises_ovs_notas/api/notas", methods=["GET"])
 @requires_permission("visualizar")
 def api_listar_notas():
-    notas = NotasExtraidas.query.order_by(NotasExtraidas.ID_NOTAS_EXTRAIDAS.desc()).all()
+    notas = _linhas(NotasExtraidas, NotasExtraidas.ID_NOTAS_EXTRAIDAS.desc())
     historico_map = defaultdict(list)
-    for s in StatusNotas.query.order_by(StatusNotas.ID_STATUS_NOVAS).all():
+    for s in _linhas(StatusNotas, StatusNotas.ID_STATUS_NOVAS):
         historico_map[s.NOTA].append(s)
 
     somente_pendentes = request.args.get("pendentes") == "1"
