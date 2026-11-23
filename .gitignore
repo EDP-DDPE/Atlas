@@ -1,5 +1,7 @@
-# Ambiente
+# Ambiente (todas as variações: .env, .env_prod, .env.local...)
 .env
+.env*
+!.env.example
 .venv/
 venv/
 
@@ -24,3 +26,8 @@ logs/
 
 # Preferencias de novidades (geradas em runtime)
 data/novidades_prefs.json
+
+# Dados gerados em runtime / dados de usuários
+uploads/
+app/bot/chats/
+data/circuitos.geojson
