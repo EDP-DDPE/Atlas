@@ -144,8 +144,8 @@ CREATE TABLE "atlas"."subestacoes"(
     "id_subestacao" BIGINT IDENTITY(1,1) NOT NULL,
     "nome" VARCHAR(255) NOT NULL,
     "sigla" VARCHAR(10) NOT NULL,
-    "lat" DECIMAL(10,2) NULL,
-    "long" DECIMAL(10,2) NULL,
+    "lat" DECIMAL(10,8) NULL,
+    "long" DECIMAL(11,8) NULL,
     "fronteira" BIT NOT NULL DEFAULT 0,
     "id_municipio" BIGINT NOT NULL,
     "id_edp" BIGINT NOT NULL
