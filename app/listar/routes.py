@@ -84,7 +84,24 @@ COLUMN_MAP = {
     "acoes": "id_estudo"
 }
 
+def ler_filtros(raw):
+    """Filtros por coluna vindos do JS (?filters={...}).
+
+    JSON inválido ou que não seja um objeto vira "sem filtro"; antes o
+    json.loads/.items() levantava e a rota respondia 500. Só ficam chaves
+    conhecidas em COLUMN_MAP.
+    """
+    try:
+        dados = json.loads(raw or "{}")
+    except (ValueError, TypeError):
+        return {}
+    if not isinstance(dados, dict):
+        return {}
+    return {k: v for k, v in dados.items() if k in COLUMN_MAP and isinstance(v, (str, int, float))}
+
+
 @listar_bp.get("/listar/api/estudos")
+@requires_permission('visualizar')
 def api_estudos():
 
     # parâmetros recebidos via JS
@@ -105,8 +122,7 @@ def api_estudos():
     columns_requested = [c for c in columns_requested if c != "acoes"]
     selected_keys = columns_requested if columns_requested else list(COLUMN_MAP.keys())
 
-    filters_json = request.args.get("filters", "{}")
-    column_filters = json.loads(filters_json)
+    column_filters = ler_filtros(request.args.get("filters"))
 
     db_columns = [COLUMN_MAP[k] for k in selected_keys if k in COLUMN_MAP and k != "acoes"]
 
@@ -296,6 +312,7 @@ def listar():
     return render_template("listar/listar.html", usuario=g.user, status_tipos=status_tipos)
 
 @listar_bp.get("/listar/api/status/<int:id_estudo>")
+@requires_permission('visualizar')
 def api_status(id_estudo):
 
     # Buscar status do estudo
@@ -359,6 +376,7 @@ def salvar_status():
 
 
 @listar_bp.get("/listar/estudos/<int:id_estudo>")
+@requires_permission('visualizar')
 def api_detalhes_estudo(id_estudo):
     e = db.session.query(ViewEstudos).filter_by(id_estudo=id_estudo).first()
     alternativas = Alternativa.query.filter_by(id_estudo=id_estudo).all()

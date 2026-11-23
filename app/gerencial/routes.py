@@ -10,7 +10,7 @@ from app.models import db, Estudo, StatusTipo, StatusEstudo, ViewEstudos, agora_
 from app.auth import requires_permission, get_usuario_logado
 # Reaproveita o mesmo mapa de colunas do listar (ambos consultam a view
 # vw_estudos_completos), para oferecer as mesmas colunas/filtros.
-from app.listar.routes import COLUMN_MAP
+from app.listar.routes import COLUMN_MAP, ler_filtros
 
 
 gestao_bp = Blueprint("gestao", __name__, template_folder="templates",
@@ -82,7 +82,7 @@ def api_aprovacao():
     columns_requested = [c for c in columns_requested if c != "acoes"]
     selected_keys = columns_requested if columns_requested else list(COLUMN_MAP.keys())
 
-    column_filters = json.loads(request.args.get("filters", "{}"))
+    column_filters = ler_filtros(request.args.get("filters"))
 
     db_columns = [COLUMN_MAP[k] for k in selected_keys if k in COLUMN_MAP and k != "acoes"]
     # garante colunas necessárias para ações/status mesmo se não selecionadas
