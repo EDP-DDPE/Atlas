@@ -1,7 +1,9 @@
 -- Garante no banco que dois estudos não tenham o mesmo num_doc.
 -- O app já serializa a geração do número (UPDLOCK/HOLDLOCK em
 -- gerar_proximo_documento), mas o índice é a garantia final.
--- Executar uma vez no SQL Server, DEPOIS de resolver os duplicados que
+-- Executar uma vez no SQL Server E no LocalDB de produção (sincronizado com
+-- ele; se o sincronismo recriar a tabela, inclua este script no fim dele),
+-- DEPOIS de resolver os duplicados que
 -- existirem (o script não cria o índice se houver algum).
 
 IF EXISTS (SELECT num_doc FROM atlas.estudos GROUP BY num_doc HAVING COUNT(*) > 1)
