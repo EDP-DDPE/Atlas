@@ -1,3 +1,4 @@
+import hmac
 import os
 import subprocess
 from flask import Blueprint, request, jsonify
@@ -13,8 +14,13 @@ SECRET_KEY = os.getenv("DEPLOY_KEY")
 
 @deploy_bp.route("/deploy", methods=["POST"])
 def deploy():
-    key = request.headers.get("X-DEPLOY-KEY")
-    if key != SECRET_KEY:
+    # Sem DEPLOY_KEY no .env o deploy fica desligado: antes, None == None
+    # liberava a rota para qualquer requisição sem o header.
+    if not SECRET_KEY:
+        return jsonify({"error": "Deploy desabilitado (DEPLOY_KEY não configurada)"}), 403
+
+    key = request.headers.get("X-DEPLOY-KEY") or ""
+    if not hmac.compare_digest(key.encode(), SECRET_KEY.encode()):
         return jsonify({"error": "Unauthorized"}), 401
 
     try:
