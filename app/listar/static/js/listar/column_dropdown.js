@@ -1,10 +1,21 @@
 import { COLUMNS_CONFIG } from "./columns_config.js";
 
+/** Colunas do seletor em ordem alfabética (sem diferenciar acento nem
+ * maiúsculas); "Ações" continua por último. A ordem das colunas na tabela
+ * não muda: segue o COLUMNS_CONFIG. */
+function colunasEmOrdemAlfabetica() {
+    const acoes = COLUMNS_CONFIG.filter(c => c.key === "acoes");
+    const demais = COLUMNS_CONFIG
+        .filter(c => c.key !== "acoes")
+        .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { sensitivity: "base", numeric: true }));
+    return [...demais, ...acoes];
+}
+
 export function renderColumnDropdown() {
     const container = $("#columnDropdown");
     container.empty();
 
-    COLUMNS_CONFIG.forEach(col => {
+    colunasEmOrdemAlfabetica().forEach(col => {
         container.append(`
             <div class="form-check">
                 <input class="form-check-input column-toggle"
