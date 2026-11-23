@@ -383,10 +383,17 @@ def api_detalhes_estudo(id_estudo):
 @requires_permission('visualizar')
 def download_file(filename):
     try:
-        # Garante que o caminho seja seguro e dentro da pasta uploads
-        UPLOAD_FOLDER = os.path.join(os.path.dirname(os.path.dirname(current_app.root_path))).replace('\\', '/')
+        # Os anexos ficam em Anexo.endereco = "uploads/DDPE_xxxx/arquivo", relativo
+        # à raiz do projeto. O caminho tem que ficar DENTRO da pasta de uploads:
+        # antes a base era a raiz do projeto e dava para baixar o .env.
+        raiz = os.path.dirname(os.path.dirname(current_app.root_path))
+        pasta_uploads = os.path.realpath(os.path.join(raiz, current_app.config['UPLOAD_FOLDER']))
 
-        safe_path = safe_join(UPLOAD_FOLDER, filename)
+        safe_path = safe_join(raiz, filename)
+        if safe_path:
+            safe_path = os.path.realpath(safe_path)
+            if os.path.commonpath([safe_path, pasta_uploads]) != pasta_uploads:
+                abort(404)
         if not safe_path or not os.path.isfile(safe_path):
             flash("⚠️ Arquivo não encontrado ou removido.", "warning")
             abort(404)
