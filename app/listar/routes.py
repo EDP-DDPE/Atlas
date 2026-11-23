@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from sqlalchemy import or_, String
 from sqlalchemy.orm import load_only
 from werkzeug.utils import safe_join
-from app.models import listar_estudos, obter_estudo, Estudo, StatusTipo, ViewEstudos, db, Alternativa, Anexo, StatusEstudo, DocPadronizado, TipoSolicitacao
+from app.models import listar_estudos, obter_estudo, Estudo, StatusTipo, ViewEstudos, db, Alternativa, Anexo, StatusEstudo, DocPadronizado, TipoSolicitacao, agora_sp
 from app.auth import requires_permission, get_usuario_logado
 from app.utils.activity_log import registrar_log
 import os
@@ -13,7 +13,6 @@ from io import BytesIO
 import pandas as pd
 from fpdf import FPDF
 from datetime import datetime, date
-import pytz
 from app.utils.docx_helper import preencher_template
 from urllib.parse import quote
 import math
@@ -345,15 +344,12 @@ def salvar_status():
         except (ValueError, TypeError):
             data_ocorrencia_dt = None
 
-    tz = pytz.timezone("America/Sao_Paulo")
-    horario = datetime.now(tz)
-
     status = StatusEstudo(
         id_estudo=id_estudo,
         id_status_tipo=id_status_tipo,
         observacao=observacao,
         id_criado_por=g.user.id_usuario,  # quem criou
-        data=horario,
+        data=agora_sp(),
         data_ocorrencia=data_ocorrencia_dt
     )
     db.session.add(status)

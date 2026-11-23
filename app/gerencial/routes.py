@@ -2,12 +2,11 @@ import json
 import datetime as dt
 from io import BytesIO, StringIO
 
-import pytz
 
 from flask import Blueprint, render_template, request, jsonify, Response, g
 from sqlalchemy import or_, String
 from sqlalchemy.orm import load_only
-from app.models import db, Estudo, StatusTipo, StatusEstudo, ViewEstudos
+from app.models import db, Estudo, StatusTipo, StatusEstudo, ViewEstudos, agora_sp
 from app.auth import requires_permission, get_usuario_logado
 # Reaproveita o mesmo mapa de colunas do listar (ambos consultam a view
 # vw_estudos_completos), para oferecer as mesmas colunas/filtros.
@@ -247,11 +246,11 @@ def gestao_aprovacao_status(id_estudo):
     #     if ja_finalizado:
     #         return jsonify({"success": False, "message": "Este estudo já foi decidido pelo Gestor."}), 400
 
-    hoje_sp = dt.datetime.now(pytz.timezone("America/Sao_Paulo")).date()
+    agora = agora_sp()
     novo = StatusEstudo(
         id_estudo=estudo.id_estudo,
-        data=dt.datetime.utcnow(),
-        data_ocorrencia=hoje_sp,
+        data=agora,
+        data_ocorrencia=agora.date(),
         id_status_tipo=tipo.id_status_tipo,
         observacao=comentario,
         id_criado_por=user.id_usuario

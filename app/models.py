@@ -4,11 +4,23 @@ from sqlalchemy.orm import joinedload, selectinload
 from datetime import datetime
 from flask import jsonify, request
 from decimal import Decimal
+import pytz
 from sqlalchemy import select
 from sqlalchemy.orm import column_property
 from sqlalchemy.orm import foreign
 
 db = SQLAlchemy()
+
+_TZ_SP = pytz.timezone("America/Sao_Paulo")
+
+
+def agora_sp():
+    """Data/hora local de São Paulo, sem tzinfo (coluna DATETIME).
+
+    Padrão único para StatusEstudo.data: parte do código gravava UTC e parte
+    a hora de SP, e o "último status" (ordenado por data) saía trocado.
+    """
+    return datetime.now(_TZ_SP).replace(tzinfo=None)
 
 
 class EDP(db.Model):
@@ -252,7 +264,7 @@ class StatusEstudo(db.Model):
     __table_args__ = {'schema': 'atlas'}
 
     id_status = db.Column(db.BigInteger, primary_key=True)
-    data = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, index=True)
+    data = db.Column(db.DateTime, nullable=False, default=agora_sp, index=True)
     data_ocorrencia = db.Column(db.Date, nullable=True)
     id_status_tipo = db.Column(db.BigInteger, db.ForeignKey('atlas.status_tipos.id_status_tipo'), nullable=False,
                                index=True)
