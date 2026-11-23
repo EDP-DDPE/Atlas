@@ -111,6 +111,21 @@ class DatabaseConfig:
             }
         }
 
+# Configurações aplicadas a cada conexão nova do SQL Server.
+_SET_CONEXAO = """
+SET ARITHABORT ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+SET LOCK_TIMEOUT 30000;  -- 30 segundos
+SET DATEFORMAT ymd;
+SET DATEFIRST 1;         -- segunda-feira como primeiro dia da semana
+"""
+
+
 class DatabaseManager:
     """Gerenciador de conexão com SQL Server"""
     
@@ -153,23 +168,11 @@ class DatabaseManager:
         def set_sql_server_settings(dbapi_connection, connection_record):
             """Configurações específicas do SQL Server aplicadas a cada conexão"""
             
+            # Um único lote: eram 10 execute() separados, cada um uma ida
+            # ao banco (~1,7 s por conexão nova com 0,17 s de latência).
+            # SET dentro de um lote vale para a sessão inteira.
             with dbapi_connection.cursor() as cursor:
-                # Configurações de performance
-                cursor.execute("SET ARITHABORT ON")
-                cursor.execute("SET ANSI_NULLS ON")
-                cursor.execute("SET ANSI_PADDING ON")
-                cursor.execute("SET ANSI_WARNINGS ON")
-                cursor.execute("SET CONCAT_NULL_YIELDS_NULL ON")
-                cursor.execute("SET QUOTED_IDENTIFIER ON")
-                
-                # Configurações de isolamento e lock
-                cursor.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
-                cursor.execute("SET LOCK_TIMEOUT 30000")  # 30 segundos
-                
-                # Configurações de data/hora
-                cursor.execute("SET DATEFORMAT ymd")
-                cursor.execute("SET DATEFIRST 1")  # Segunda-feira como primeiro dia da semana
-                
+                cursor.execute(_SET_CONEXAO)
             dbapi_connection.commit()
     
     def test_connection(self):
