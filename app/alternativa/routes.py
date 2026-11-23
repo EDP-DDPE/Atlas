@@ -119,12 +119,16 @@ def listar(id_estudo):
 
     form = AlternativaForm()
     form.id_estudo.data = id_estudo
-    form.atualizar_circuitos(estudo.id_edp, 'A2' if estudo.tensao.tensao == 'AT' else 'A4')
+    # No POST valem os circuitos do subgrupo enviado; no GET, o padrão pela
+    # tensão do estudo (antes o POST montava as duas listas).
+    if request.method == 'POST':
+        form.atualizar_circuitos(estudo.id_edp, form.subgrupo_tarif.data)
+    else:
+        form.atualizar_circuitos(estudo.id_edp, 'A2' if estudo.tensao.tensao == 'AT' else 'A4')
     alternativas = Alternativa.query.options(joinedload(Alternativa.circuito)).filter_by(id_estudo=id_estudo).all()
 
     # ========= CRIAÇÃO =========
     if request.method == 'POST':
-        form.atualizar_circuitos(estudo.id_edp, form.subgrupo_tarif.data)
         if form.validate_on_submit():
             try:
                 arquivo = form.imagem_blob.data

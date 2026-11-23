@@ -8,7 +8,7 @@ from wtforms import (
 )
 from wtforms.validators import DataRequired, Optional, NumberRange, InputRequired
 from wtforms.widgets import TextArea
-from app.models import Estudo, Circuito, FatorK
+from app.models import db, Estudo, Circuito, FatorK
 
 
 class DecimalBRField(DecimalField):
@@ -289,9 +289,10 @@ class AlternativaForm(FlaskForm):
         """Inicializar formulário e popular choices"""
         super(AlternativaForm, self).__init__(*args, **kwargs)
 
-        # Popular choices para circuitos
-        self.id_circuito.choices = [(0, 'Selecione um circuito')] + \
-                                   [(circuito.id_circuito, f"{circuito.circuito}") for circuito in Circuito.query.all()]
+        # Os circuitos vêm de atualizar_circuitos (filtrados por EDP e
+        # subgrupo), que as rotas sempre chamam antes de validar. Carregar
+        # todos aqui custava ~3,5 s e a lista era descartada em seguida.
+        self.id_circuito.choices = [(0, 'Selecione um circuito')]
 
     def atualizar_circuitos(self, regiao: int, classe:str):
 
@@ -299,10 +300,14 @@ class AlternativaForm(FlaskForm):
         condicao = Circuito.filtro_subgrupo(classe)
         if condicao is None:
             condicao = Circuito.filtro_subgrupo("A4")
-        circuitos = Circuito.query.filter_by(id_edp=regiao).filter(condicao).order_by(Circuito.circuito).all()
+        # Só id e nome: a entidade completa trazia junto (lazy='joined')
+        # subestação, município, EDP e regional de cada circuito.
+        circuitos = (db.session.query(Circuito.id_circuito, Circuito.circuito)
+                     .filter(Circuito.id_edp == regiao).filter(condicao)
+                     .order_by(Circuito.circuito).all())
 
         self.id_circuito.choices = [(0, 'Selecione um circuito')] + \
-                                   [(circuito.id_circuito, f"{circuito.circuito}") for circuito in circuitos]
+                                   [(id_circuito, f"{nome}") for id_circuito, nome in circuitos]
 
     def validate_flags(self):
         """Validação customizada para flags"""
