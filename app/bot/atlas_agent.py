@@ -739,9 +739,17 @@ def carregar_json(bruto):
 # VALIDAÇÃO
 # =====================================================================
 
+# Qualquer ocorrência de INTO é recusada: o antigo "into\s+\w+" deixava
+# passar "SELECT ... INTO [tabela]", "INTO #tmp" e "INTO \"x\"". Também
+# barra o que não é escrita mas não cabe numa consulta do bot (WAITFOR
+# prende a conexão; OPENROWSET/OPENQUERY saem do banco; DECLARE/SET/USE
+# só aparecem em lotes com mais de uma instrução, que o T-SQL aceita
+# mesmo sem ';').
 _SQL_PROIBIDO = re.compile(
     r"\b(delete|update|insert|drop|truncate|alter|create|merge|grant|revoke|"
-    r"exec|execute|sp_\w+|xp_\w+|into\s+\w+)\b", re.IGNORECASE)
+    r"deny|exec|execute|sp_\w+|xp_\w+|into|waitfor|openrowset|opendatasource|"
+    r"openquery|openxml|bulk|dbcc|shutdown|kill|backup|restore|reconfigure|"
+    r"declare|set|use|begin|commit|rollback|save|revert|setuser)\b", re.IGNORECASE)
 
 
 class SqlInseguro(Exception):
@@ -988,8 +996,14 @@ aderente a este JSON Schema (respeite a ORDEM das chaves):
 
     def run_sql(self, sql):
         sql = validar_sql(sql)      # segunda barreira
-        result = db.session.execute(text(sql))
-        return pd.DataFrame(result.mappings().all())
+        # Terceira: a consulta nunca é confirmada. Se algo passar pelo
+        # validador e escrever no banco, o rollback desfaz.
+        try:
+            result = db.session.execute(text(sql))
+            linhas = result.mappings().all()
+        finally:
+            db.session.rollback()
+        return pd.DataFrame(linhas)
 
     # ---------- 5. gráfico ----------
 
