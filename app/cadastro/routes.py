@@ -634,19 +634,28 @@ def editar_estudo(id_estudo):
 @cadastro_bp.route("/estudos/excluir/<int:id_estudo>", methods=['DELETE'])
 @requires_permission('deletar')
 def excluir_estudo(id_estudo):
-    print("entrei no excluir")
     user = get_usuario_logado()
+    estudo = Estudo.query.get_or_404(id_estudo)
     try:
-        estudo = Estudo.query.get_or_404(id_estudo)
-        id_resp = RespRegiao.query.get_or_404(estudo.id_resp_regiao).id_usuario
+        # Sem responsável de região, o get_or_404 antigo levantava 404 dentro
+        # do try e nem um admin conseguia excluir o estudo.
+        id_resp = estudo.resp_regiao.id_usuario if estudo.resp_regiao else None
 
         if user.id_usuario not in [id_resp, estudo.id_criado_por] and not user.admin:
-            return jsonify({'success': False, 'message': 'Você não tem permissão para deletar esse estudo. Solicite ao criador do estudo, o resposável da região ou à algum admin.'})
+            return jsonify({'success': False, 'message': 'Você não tem permissão para deletar esse estudo. Solicite ao criador do estudo, o resposável da região ou à algum admin.'}), 403
 
-        print(f"{datetime.now()}: Estudo {id_estudo} excluído pelo usuário {user.nome} ")
+        current_app.logger.info("Estudo %s excluído pelo usuário %s", id_estudo, user.nome)
         num_doc_excluido = estudo.num_doc
+        # Os anexos saem do banco em cascata; os arquivos ficavam no disco.
+        arquivos_remover = [a.endereco for a in estudo.anexos if a.endereco]
         db.session.delete(estudo)
         db.session.commit()
+        for caminho in arquivos_remover:
+            try:
+                if os.path.exists(caminho):
+                    os.remove(caminho)
+            except OSError as e:
+                current_app.logger.warning("Não removi o anexo %s: %s", caminho, e)
 
         registrar_log('excluir_estudo', 'estudo', id_estudo,
                       f'Excluiu o estudo {num_doc_excluido}')
@@ -655,6 +664,6 @@ def excluir_estudo(id_estudo):
 
     except Exception as e:
         db.session.rollback()
-        print(f"Erro ao excluir estudo: {e}")
+        current_app.logger.exception("Erro ao excluir estudo %s", id_estudo)
         return jsonify({'success': False, 'message': 'Erro ao excluir o estudo.'}), 500
 
