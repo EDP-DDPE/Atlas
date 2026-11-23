@@ -862,10 +862,18 @@ def get_dashboard_stats():
             Regional.regional,
             func.count(Estudo.id_estudo)
         ).join(Estudo).group_by(Regional.regional).all(),
-        'estudos_por_status': db.session.query(
-            StatusEstudo.status,
-            func.count(StatusEstudo.id_status)
-        ).group_by(StatusEstudo.status).all()
+        # Por status ATUAL de cada estudo (o último registrado). Antes usava
+        # StatusEstudo.status, que não existe: a rota sempre dava erro.
+        'estudos_por_status': [
+            (status or 'Sem status', total)
+            for status, total in db.session.query(
+                StatusTipo.status,
+                func.count(Estudo.id_estudo)
+            ).select_from(Estudo)
+            .outerjoin(StatusEstudo, StatusEstudo.id_status == Estudo.id_status_ultimo)
+            .outerjoin(StatusTipo, StatusTipo.id_status_tipo == StatusEstudo.id_status_tipo)
+            .group_by(StatusTipo.status).all()
+        ]
     }
 
 
