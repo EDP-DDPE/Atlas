@@ -30,10 +30,10 @@ export function renderColumnDropdown() {
         `);
     });
 
-    // Botões "Todas" e "Nenhuma"
+    // Botões "Todas" e "Nenhuma" (handlers em columns.js)
     container.append(`
         <hr>
-        <button class="btn btn-sm btn-outline-primary me-2" id="btnSelectAll">Todas</button>
-        <button class="btn btn-sm btn-outline-secondary" id="btnSelectNone">Nenhuma</button>
+        <button type="button" class="btn btn-sm btn-outline-primary me-2" id="btnSelectAll">Todas</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSelectNone">Nenhuma</button>
     `);
 }
