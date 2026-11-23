@@ -1,3 +1,13 @@
+# Usa o repositório de certificados do sistema operacional (no Windows, o
+# mesmo do navegador) em vez do bundle do certifi. Na rede da EDP o proxy
+# inspeciona HTTPS com uma CA corporativa que o certifi não conhece, e as
+# chamadas ao Graph/LLM falhavam com CERTIFICATE_VERIFY_FAILED.
+try:
+    import truststore
+    truststore.inject_into_ssl()
+except ImportError:
+    pass
+
 from app.models import db
 from app.main import create_app
 from app.database import db_manager
