@@ -287,33 +287,43 @@ def search_municipio_by_edp(municipio, id_edp):
         return {'id': None, 'id_regional': None, 'error': 'Município não encontrado'}, 404
     return {'id': m.id_municipio, 'id_regional': m.id_regional}
 
+def _municipios(condicao):
+    """ Só id e nome: a entidade Municipio traz junto EDP e regional
+    (lazy='joined'), que estas rotas não usam. """
+    return (db.session.query(Municipio.id_municipio, Municipio.municipio)
+            .filter(condicao).order_by(Municipio.id_municipio).all())
+
+
 # Rotas AJAX para filtros dinâmicos no forms Cadastrar
 @api_bp.route("/api/municipios/<int:id_edp>")
 def get_municipios_by_edp(id_edp):
     """API para buscar municípios por EDP"""
-    municipios = Municipio.query.filter_by(id_edp=id_edp).all()
+    municipios = _municipios(Municipio.id_edp == id_edp)
     return {'municipios': [{'id': m.id_municipio, 'nome': m.municipio} for m in municipios]}
 @api_bp.route("/api/municipios_by_regional/<int:id_regional>")
 def get_municipios_by_regional(id_regional):
     regional = Regional.query.get_or_404(id_regional)
-    municipios = Municipio.query.filter_by(id_regional=id_regional).all()
+    municipios = _municipios(Municipio.id_regional == id_regional)
     if len(municipios) == 0:
-        municipios = Municipio.query.filter_by(id_edp=regional.id_edp).all()
+        municipios = _municipios(Municipio.id_edp == regional.id_edp)
 
     return {'municipios': [{'id': m.id_municipio, 'nome': m.municipio} for m in municipios]}
 
 @api_bp.route("/api/regionais/<int:id_edp>")
 def get_regionais_by_edp(id_edp):
     """API para buscar regionais por EDP"""
-    regionais = Regional.query.filter_by(id_edp=id_edp).all()
+    regionais = (db.session.query(Regional.id_regional, Regional.regional)
+                 .filter(Regional.id_edp == id_edp).order_by(Regional.id_regional).all())
     return {'regionais': [{'id': r.id_regional, 'nome': r.regional} for r in regionais]}
 
 
 @api_bp.route("/api/circuitos/<int:id_edp>")
 def get_circuitos_by_edp(id_edp):
     """API para buscar circuitos por EDP"""
-    circuitos = Circuito.query.filter_by(id_edp=id_edp).join(Subestacao).all()
-    return {'circuitos': [{'id': c.id_circuito, 'nome': f"{c.circuito} - {c.subestacao.nome}"}
+    circuitos = (db.session.query(Circuito.id_circuito, Circuito.circuito, Subestacao.nome)
+                 .join(Subestacao, Circuito.id_subestacao == Subestacao.id_subestacao)
+                 .filter(Circuito.id_edp == id_edp).order_by(Circuito.id_circuito).all())
+    return {'circuitos': [{'id': c.id_circuito, 'nome': f"{c.circuito} - {c.nome}"}
                           for c in circuitos]}
 
 
@@ -323,8 +333,10 @@ def get_circuitos_by_edp_and_subgrupo(id_edp, subgrupo):
     condicao = Circuito.filtro_subgrupo(subgrupo)
     if condicao is None:
         return jsonify({'error': 'Circuitos não encontrados'}), 404
-    circuitos = (Circuito.query.filter_by(id_edp=id_edp).filter(condicao)
-                 .join(Subestacao).order_by(Circuito.circuito).all())
+    circuitos = (db.session.query(Circuito.id_circuito, Circuito.circuito)
+                 .join(Subestacao, Circuito.id_subestacao == Subestacao.id_subestacao)
+                 .filter(Circuito.id_edp == id_edp).filter(condicao)
+                 .order_by(Circuito.circuito).all())
 
     return {'circuitos': [{'id': c.id_circuito, 'nome': f"{c.circuito}"}
                           for c in circuitos]}
@@ -333,8 +345,11 @@ def get_circuitos_by_edp_and_subgrupo(id_edp, subgrupo):
 @api_bp.route("/api/resp_regioes/<int:id_regional>")
 def get_resp_by_regional(id_regional):
     """API para buscar responsáveis por regional"""
-    responsaveis = RespRegiao.query.filter_by(id_regional=id_regional).join(Usuario).all()
-    return {'responsaveis': [{'id': r.id_resp_regiao, 'nome': f"{r.usuario.nome} ({r.ano_ref})"}
+    responsaveis = (db.session.query(RespRegiao.id_resp_regiao, RespRegiao.ano_ref, Usuario.nome)
+                    .join(Usuario, RespRegiao.id_usuario == Usuario.id_usuario)
+                    .filter(RespRegiao.id_regional == id_regional)
+                    .order_by(RespRegiao.id_resp_regiao).all())
+    return {'responsaveis': [{'id': r.id_resp_regiao, 'nome': f"{r.nome} ({r.ano_ref})"}
                              for r in responsaveis]}
 
 

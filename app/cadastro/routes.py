@@ -65,33 +65,45 @@ def gerar_proximo_documento(reservar=False):
 
 def carregar_choices_estudo(form):
     """Carrega as opções dos SelectFields do formulário de estudos"""
+    # Só as colunas usadas: as entidades completas traziam junto os
+    # relacionamentos lazy='joined' (município -> EDP e regional, regional ->
+    # EDP, responsável -> usuário e regional, este último com os joins em
+    # dobro). Ordenado pela chave para manter a ordem de antes.
+    def opcoes(*colunas):
+        return [tuple(r) for r in db.session.query(*colunas).order_by(colunas[0]).all()]
+
     try:
 
         # Classe de Tensão
         form.tensao.choices = [(0, 'Selecione uma classe de tensão...')] + \
-                              [(t.id_tensao, t.tensao) for t in Tensao.query.all()]
+                              opcoes(Tensao.id_tensao, Tensao.tensao)
 
         # EDP
         form.edp.choices = [(0, 'Selecione uma EDP...')] + \
-                           [(e.id_edp, e.empresa) for e in EDP.query.all()]
+                           opcoes(EDP.id_edp, EDP.empresa)
 
         # Empresas
 
         form.empresa.choices = [(0, 'Selecione uma empresa...')] + \
-                               [(e.id_empresa, e.nome_empresa) for e in Empresa.query.all()]
+                               opcoes(Empresa.id_empresa, Empresa.nome_empresa)
 
         # Municípios (filtrar por EDP se necessário)
         form.municipio.choices = [(0, 'Selecione um município...')] + \
-                                 [(m.id_municipio, m.municipio) for m in Municipio.query.all()]
+                                 opcoes(Municipio.id_municipio, Municipio.municipio)
 
         # Regionais (filtrar por EDP se necessário)
         form.regional.choices = [(0, 'Selecione uma regional...')] + \
-                                [(r.id_regional, r.regional) for r in Regional.query.all()]
+                                opcoes(Regional.id_regional, Regional.regional)
 
         # Responsáveis por região
+        responsaveis = (db.session.query(RespRegiao.id_resp_regiao, Usuario.nome,
+                                         Regional.regional, RespRegiao.ano_ref)
+                        .join(Usuario, RespRegiao.id_usuario == Usuario.id_usuario)
+                        .join(Regional, RespRegiao.id_regional == Regional.id_regional)
+                        .order_by(RespRegiao.id_resp_regiao).all())
         form.resp_regiao.choices = [(0, 'Selecione um responsável...')] + \
-                                   [(rr.id_resp_regiao, f"{rr.usuario.nome} - {rr.regional.regional} ({rr.ano_ref})")
-                                    for rr in RespRegiao.query.join(Usuario).join(Regional).all()]
+                                   [(id_rr, f"{nome} - {regional} ({ano_ref})")
+                                    for id_rr, nome, regional, ano_ref in responsaveis]
 
         viabilidades = (
             db.session.query(TipoSolicitacao.viabilidade)
