@@ -51,6 +51,12 @@ def get_usuario_logado():
 
 def requires_permission(permission):
     """Decorator para checar permissões do usuário."""
+    # Falha já na importação se o nome não for uma coluna de Usuario: um
+    # 'excluir' digitado no lugar de 'deletar' bloqueava silenciosamente
+    # todo mundo que não era admin.
+    if permission not in Usuario.__table__.columns:
+        raise ValueError(f"Permissão desconhecida em @requires_permission: {permission!r}")
+
     def decorator(f):
         @wraps(f)
         def decorated_function(*args, **kwargs):

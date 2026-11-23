@@ -166,7 +166,7 @@ def get_tipo_solicitacao_api(id):
 
 
 @tipo_solicitacao_bp.route('/tipo_solicitacao/<int:id>/excluir', methods=['POST'])
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir_circuito(id):
     tipo_solicitacao = TipoSolicitacao.query.get_or_404(id)
 

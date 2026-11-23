@@ -407,7 +407,7 @@ def download_file(filename):
 
 
 @listar_bp.route('/listar/excluir/<id_estudo>')
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir(id_estudo):
     estudo = Estudo.query.get_or_404(id_estudo)
 

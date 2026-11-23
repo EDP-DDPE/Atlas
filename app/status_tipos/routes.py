@@ -63,7 +63,7 @@ def get_status_tipos_api(id):
 
 
 @status_tipos_bp.route('/status_tipos/<int:id>/excluir', methods=['POST'])
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir_circuito_status_tipos(id):
     tipo_status = StatusTipo.query.get_or_404(id)
     

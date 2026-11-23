@@ -71,7 +71,7 @@ def get_circuito_api(id):
 
 
 @circuito_bp.route('/circuitos/<int:id>/excluir', methods=['POST'])
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir_circuito(id):
     circuito = Circuito.query.get_or_404(id)
     

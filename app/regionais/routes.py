@@ -69,7 +69,7 @@ def get_regionais_api(id):
 
 
 @regionais_bp.route('/regionais/<int:id>/excluir', methods=['POST'])
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir_regionais(id):
     regional = Regional.query.options(
         joinedload(Regional.edp)

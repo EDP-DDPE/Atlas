@@ -170,7 +170,7 @@ def listar_municipios_por_edp(edp_id):
     ])
 
 @subestacao_bp.route('/subestacoes/<int:id>/excluir', methods=['POST'])
-@requires_permission('excluir')
+@requires_permission('deletar')
 def excluir_circuito_status_tipos(id):
     subestacao = Subestacao.query.get_or_404(id)
     
