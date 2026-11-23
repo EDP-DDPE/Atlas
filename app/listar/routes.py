@@ -470,22 +470,23 @@ def download_template(id_estudo):
     flag_fluxo_reverso = fluxo_reverso == 'sim'
 
 
+    # Checa o estudo antes de usar: com id inexistente, estudo_2 era None e
+    # estudo_2.id_tipo_solicitacao dava AttributeError (500) antes do 404.
+    estudo_2  = db.session.get(Estudo, id_estudo)
     estudo    = db.session.query(ViewEstudos).filter_by(id_estudo=id_estudo).first()
-    estudo_2  = db.session.query(Estudo).filter_by(id_estudo=id_estudo).first()
+    if estudo_2 is None or estudo is None:
+        abort(404, description="Estudo não encontrado")
 
     tipo_solicitacao = db.session.query(TipoSolicitacao).filter_by(id_tipo_solicitacao=estudo_2.id_tipo_solicitacao).first()
     doc_padronizado = db.session.query(DocPadronizado).filter_by(id_tipo_solicitacao=estudo_2.id_tipo_solicitacao,fluxo_reverso=flag_fluxo_reverso).order_by(DocPadronizado.versao.desc()).first()
 
-    print(f'DOC PADRONIZADO: {doc_padronizado}')
-    print(f'ID TIPO SOLICITACAO: {estudo_2.id_tipo_solicitacao}')
-    print(f'FLAG FLUXO REVERSO: {flag_fluxo_reverso}')
+    log.debug("doc_padronizado=%s id_tipo_solicitacao=%s fluxo_reverso=%s",
+              doc_padronizado, estudo_2.id_tipo_solicitacao, flag_fluxo_reverso)
 
 
     if not doc_padronizado:
         #return jsonify({'status': 'error', 'message': 'Não há template cadastrado'}), 404
         return jsonify({"error": "Não há template cadastrado"}), 400
-    if not estudo:
-        abort(404, description="Estudo não encontrado")
 
     dif_dem_ger = (float(estudo.dem_ger_solicit_p) - float(estudo.dem_ger_atual_p)) + (float(estudo.dem_ger_solicit_fp) - float(estudo.dem_ger_atual_fp))
     dif_dem_carga = (float(estudo.dem_carga_solicit_p) - float(estudo.dem_carga_atual_p)) + (float(estudo.dem_carga_solicit_fp) - float(estudo.dem_carga_atual_fp))
