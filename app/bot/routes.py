@@ -1,4 +1,5 @@
-from flask import Blueprint, render_template, request, jsonify, session, g, send_file, current_app
+from flask import Blueprint, render_template, request, jsonify, session, g, send_file, current_app, abort
+from werkzeug.utils import safe_join
 from app.auth import get_usuario_logado, requires_permission
 from datetime import datetime
 import json
@@ -13,8 +14,30 @@ bot_bp = Blueprint('bot', __name__,
                    template_folder='templates',
                    static_folder='static', static_url_path='/bot/static')
 
-# Armazenamento temporário de conversas ativas (em produção, use Redis ou DB)
+# Armazenamento temporário de conversas ativas (em produção, use Redis ou DB).
+# Indexado por matrícula -> chat_id: antes era só por chat_id, e qualquer
+# usuário que tivesse o id de uma conversa alheia podia lê-la, renomeá-la,
+# apagá-la ou escrever nela.
 active_chats = {}
+
+
+def _chats():
+    """Conversas em memória do usuário logado."""
+    return active_chats.setdefault(g.user.matricula, {})
+
+
+def _pasta_chats():
+    """Pasta (absoluta) onde ficam as conversas do usuário logado."""
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "chats", str(g.user.matricula))
+
+
+def _id_valido(chat_id):
+    """Os ids são sempre uuid4; aceitar qualquer string permitia montar
+    caminhos como '../../x' e ler/gravar/apagar .json fora da pasta."""
+    try:
+        return str(uuid.UUID(str(chat_id))) == str(chat_id).lower()
+    except (ValueError, TypeError, AttributeError):
+        return False
 
 
 def decimal_to_float(data):
@@ -92,17 +115,18 @@ def atlas():
 
 
 @bot_bp.route('/api/save_chat', methods=['POST'])
+@requires_permission('visualizar')
 def save_chat():
     data = request.json
     chat_id = data.get('chat_id')
 
-    if not chat_id or chat_id not in active_chats:
+    if not _id_valido(chat_id) or chat_id not in _chats():
         return jsonify({'error': 'Chat não encontrado'}), 404
 
-    chat_data = active_chats[chat_id]
+    chat_data = _chats()[chat_id]
     chat_data = ensure_chat_structure(chat_data)
 
-    chat_dir = g.user.chat_dir
+    chat_dir = _pasta_chats()
 
     # Salvar em arquivo JSON
 
@@ -123,9 +147,10 @@ def save_chat():
 
 
 @bot_bp.route('/api/chat_history', methods=['GET'])
+@requires_permission('visualizar')
 def get_chat_history():
     chats = []
-    chat_dir = g.user.chat_dir
+    chat_dir = _pasta_chats()
     # Carregar todos os arquivos de chat salvos
     if os.path.exists(chat_dir):
         for filename in os.listdir(chat_dir):
@@ -154,11 +179,14 @@ def get_chat_history():
 
 
 @bot_bp.route('/api/load_chat/<chat_id>', methods=['GET'])
+@requires_permission('visualizar')
 def load_chat(chat_id):
-    chat_dir = g.user.chat_dir
+    if not _id_valido(chat_id):
+        return jsonify({'error': 'Chat não encontrado'}), 404
+    chat_dir = _pasta_chats()
     # Tentar carregar do armazenamento ativo primeiro
-    if chat_id in active_chats:
-        return jsonify(active_chats[chat_id])
+    if chat_id in _chats():
+        return jsonify(_chats()[chat_id])
 
     # Caso contrário, carregar do arquivo
     filepath = os.path.join(chat_dir, f"{chat_id}.json")
@@ -171,7 +199,7 @@ def load_chat(chat_id):
             chat_data = json.load(f)
             chat_data = ensure_chat_structure(chat_data)
             # Recarregar no armazenamento ativo
-            active_chats[chat_id] = chat_data
+            _chats()[chat_id] = chat_data
             return jsonify(chat_data)
     except Exception as e:
         return jsonify({'error': str(e)}), 500
@@ -180,15 +208,16 @@ def load_chat(chat_id):
 
 
 @bot_bp.route('/api/run_analysis', methods=['POST'])
+@requires_permission('visualizar')
 def run_analysis():
     data = request.json
     chat_id = data.get('chat_id')
     params  = data.get('params', {})
 
-    if not chat_id or chat_id not in active_chats:
+    if not _id_valido(chat_id) or chat_id not in _chats():
         return jsonify({'error': 'Chat não encontrado'}), 404
 
-    chat = ensure_chat_structure(active_chats[chat_id])
+    chat = ensure_chat_structure(_chats()[chat_id])
 
     # 1) Aqui você faz a consulta e monta um DataFrame df
     # df = sua_analise(params)
@@ -197,7 +226,7 @@ def run_analysis():
     table_id = f"table_{len(chat['tables']) + 1:03d}"
     table_name = "Resultado da análise de carga"
 
-    chat_dir = g.user.chat_dir
+    chat_dir = _pasta_chats()
     chat_folder = os.path.join(chat_dir, chat_id, "tables")
     os.makedirs(chat_folder, exist_ok=True)
 
@@ -228,25 +257,25 @@ def run_analysis():
         ]
     })
 
-    active_chats[chat_id] = chat
+    _chats()[chat_id] = chat
 
     return jsonify({'success': True})
 
 
 @bot_bp.route('/api/delete_chat', methods=['POST'])
+@requires_permission('visualizar')
 def delete_chat():
     data = request.json
     chat_id = data.get("chat_id")
 
-    if not chat_id:
-        return jsonify({"error": "Chat ID não enviado"}), 400
+    if not _id_valido(chat_id):
+        return jsonify({"error": "Chat ID inválido"}), 400
 
-    chat_dir = g.user.chat_dir
+    chat_dir = _pasta_chats()
     filepath = os.path.join(chat_dir, f"{chat_id}.json")
 
     # Remover da memória
-    if chat_id in active_chats:
-        del active_chats[chat_id]
+    _chats().pop(chat_id, None)
 
     # Remover arquivo salvo
     if os.path.exists(filepath):
@@ -256,20 +285,21 @@ def delete_chat():
 
 
 @bot_bp.route('/api/rename_chat', methods=['POST'])
+@requires_permission('visualizar')
 def rename_chat():
     data = request.json
     chat_id = data.get("chat_id")
     new_title = data.get("title", "").strip()
 
-    if not chat_id or not new_title:
+    if not _id_valido(chat_id) or not new_title:
         return jsonify({"error": "Dados inválidos"}), 400
 
-    chat_dir = g.user.chat_dir
+    chat_dir = _pasta_chats()
     filepath = os.path.join(chat_dir, f"{chat_id}.json")
 
     # Atualizar em memória
-    if chat_id in active_chats:
-        active_chats[chat_id]["title"] = new_title
+    if chat_id in _chats():
+        _chats()[chat_id]["title"] = new_title
 
     # Atualizar arquivo
     if os.path.exists(filepath):
@@ -324,6 +354,7 @@ AGENT = AtlasAgent(
     llm_token=os.getenv("LLM_TOKEN"))
 
 @bot_bp.route("/api/llm_query", methods=["POST"])
+@requires_permission('visualizar')
 def llm_query():
 
     try:
@@ -339,9 +370,9 @@ def llm_query():
         # ====================================================
         # 1) GARANTIR QUE O CHAT EXISTE
         # ====================================================
-        if chat_id not in active_chats:
+        if not _id_valido(chat_id) or chat_id not in _chats():
             chat_id = str(uuid.uuid4())
-            active_chats[chat_id] = {
+            _chats()[chat_id] = {
                 "id": chat_id,
                 "title": prompt[:50],
                 "date": datetime.now().isoformat(),
@@ -350,7 +381,7 @@ def llm_query():
                 "charts": []
             }
 
-        chat = active_chats[chat_id]
+        chat = _chats()[chat_id]
 
         # Histórico ANTERIOR à pergunta atual: a pergunta vai separada como
         # última mensagem; incluí-la aqui também a duplicava no prompt.
@@ -464,7 +495,7 @@ def llm_query():
                 # 1. Conversão para CSV completo
                 csv_filename = f"table_{uuid.uuid4().hex[:8]}.csv"
 
-                chat_dir = g.user.chat_dir
+                chat_dir = _pasta_chats()
                 chat_folder = os.path.join(chat_dir, chat_id, "tables")
                 os.makedirs(chat_folder, exist_ok=True)
 
@@ -584,26 +615,23 @@ def llm_query():
 
 
 @bot_bp.route("/api/chat_file/<path:filepath>")
+@requires_permission('visualizar')
 def get_chat_file(filepath):
-    # Caminho absoluto da pasta de chats
-    base_dir = os.path.join(os.path.dirname(__file__), "chats")
-
-    abs_path = os.path.normpath(os.path.join(base_dir, filepath))
-
-    # Segurança: impede acessar arquivos fora de /chats
-    if not abs_path.startswith(base_dir):
-        return "Acesso negado", 403
-
-    if not os.path.exists(abs_path):
+    # Só dentro da pasta do próprio usuário. Antes a base era a pasta de
+    # todos os chats, e o startswith sem separador aceitava pastas vizinhas.
+    abs_path = safe_join(_pasta_chats(), filepath)
+    if not abs_path or not os.path.isfile(abs_path):
         return "Arquivo não encontrado", 404
-
     return send_file(abs_path)
 
+
 @bot_bp.route("/api/download_csv/<chat_id>/<filename>", methods=["GET"])
+@requires_permission('visualizar')
 def download_csv(chat_id, filename):
-    base_dir = os.path.abspath(os.path.dirname(__file__))
-    file_path = os.path.join(base_dir, 'chats', g.user.matricula, chat_id, "tables", filename)
-    if not os.path.exists(file_path):
+    if not _id_valido(chat_id):
+        abort(404)
+    file_path = safe_join(_pasta_chats(), chat_id, "tables", filename)
+    if not file_path or not os.path.isfile(file_path):
         return jsonify({"error": "Arquivo não encontrado"}), 404
     return send_file(
         file_path,

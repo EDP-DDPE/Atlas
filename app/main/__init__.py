@@ -187,7 +187,6 @@ def create_app():
         g.user = get_usuario_logado()
         if g.user:
             g.user.first_name = str(g.user.nome).split(sep=' ')[0]
-            g.user.chat_dir = f'app/bot/chats/{g.user.matricula}'
 
     @app.before_request
     def exigir_login():
