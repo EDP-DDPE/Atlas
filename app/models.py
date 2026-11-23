@@ -858,8 +858,17 @@ def get_dashboard_stats():
 
 
 class ViewEstudos(db.Model):
+    """View plana: UMA LINHA POR ALTERNATIVA (estudo sem alternativa = 1 linha
+    com id_alternativa NULL).
+
+    A chave de identidade precisa ser (id_estudo, id_alternativa). Com só
+    id_estudo, o identity map do SQLAlchemy juntava as linhas do mesmo estudo
+    e as demais alternativas sumiam da listagem/exportação.
+    """
     __tablename__ = "vw_estudos_completos"
     __table_args__ = {"schema": "atlas"}
+    # estudo sem alternativa tem id_alternativa NULL (chave parcial)
+    __mapper_args__ = {"allow_partial_pks": True}
 
     id_estudo = db.Column(db.Integer, primary_key=True)
     num_doc = db.Column(db.String)
@@ -898,7 +907,7 @@ class ViewEstudos(db.Model):
     data_alteracao = db.Column(db.DateTime)
     qtd_anexos = db.Column(db.Integer)
     ultimo_status = db.Column(db.String)
-    id_alternativa = db.Column(db.Integer)
+    id_alternativa = db.Column(db.Integer, primary_key=True)
     alternativa_descricao = db.Column(db.String)
     alternativa_dem_fp_ant = db.Column(db.Float)
     alternativa_dem_p_ant = db.Column(db.Float)
