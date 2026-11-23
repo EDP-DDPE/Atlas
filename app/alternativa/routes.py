@@ -209,8 +209,10 @@ def carregar_alternativa(id_alternativa):
         'dem_p_ant': float(alt.dem_p_ant or 0),
         'dem_fp_dep': float(alt.dem_fp_dep or 0),
         'dem_p_dep': float(alt.dem_p_dep or 0),
-        'latitude_ponto_conexao': float(alt.latitude_ponto_conexao or 0),
-        'longitude_ponto_conexao': float(alt.longitude_ponto_conexao or 0),
+        # None continua None: com "or 0" o form voltava com 0 e, ao salvar,
+        # a alternativa ganhava o ponto 0,0 (no oceano).
+        'latitude_ponto_conexao': float(alt.latitude_ponto_conexao) if alt.latitude_ponto_conexao is not None else None,
+        'longitude_ponto_conexao': float(alt.longitude_ponto_conexao) if alt.longitude_ponto_conexao is not None else None,
         'flag_menor_custo_global': alt.flag_menor_custo_global,
         'flag_alternativa_escolhida': alt.flag_alternativa_escolhida,
         'flag_carga': alt.flag_carga,
@@ -227,6 +229,16 @@ def carregar_alternativa(id_alternativa):
     })
 
 
+def _remover_arquivo(caminho):
+    if not caminho:
+        return
+    try:
+        if os.path.exists(caminho):
+            os.remove(caminho)
+    except OSError as e:
+        current_app.logger.warning("Não removi o arquivo %s: %s", caminho, e)
+
+
 # ===========================================
 #  EDIÇÃO POST
 # ===========================================
@@ -240,7 +252,10 @@ def editar_alternativa(id_alternativa):
     id_estudo = estudo.id_estudo  # captura antes do commit para evitar reload pós-expiração
 
     form = AlternativaForm()
-    form.atualizar_circuitos(estudo.id_edp, alt.subgrupo_tarifario)
+    # Circuitos do subgrupo ENVIADO (como na criação): com o subgrupo antigo,
+    # trocar o subgrupo na edição fazia a validação recusar o circuito novo.
+    form.atualizar_circuitos(estudo.id_edp, form.subgrupo_tarif.data or alt.subgrupo_tarifario)
+    arquivo_antigo = None
     if form.validate_on_submit():
         try:
             arquivo = form.imagem_blob.data
@@ -249,14 +264,14 @@ def editar_alternativa(id_alternativa):
             if arquivo:
                 novo_img_anexo, path = save_image(arquivo, estudo)
 
-                # remove imagem antiga
-                if alt.id_img_anexo:
-                    antigo = Anexo.query.get(alt.id_img_anexo)
-                    if antigo and os.path.exists(antigo.endereco):
-                        os.remove(antigo.endereco)
-                    db.session.delete(antigo)
-
+                # remove imagem antiga (o registro pode não existir mais:
+                # delete(None) quebrava a edição). O arquivo só sai do disco
+                # depois do commit.
+                antigo = Anexo.query.get(alt.id_img_anexo) if alt.id_img_anexo else None
                 alt.img_anexo = novo_img_anexo
+                if antigo:
+                    arquivo_antigo = antigo.endereco
+                    db.session.delete(antigo)
 
             # atualizar campos
             alt.id_circuito = form.id_circuito.data
@@ -282,6 +297,7 @@ def editar_alternativa(id_alternativa):
             alt.proporcionalidade = calc_prop(form)
 
             db.session.commit()
+            _remover_arquivo(arquivo_antigo)
             flash("Alternativa atualizada com sucesso!", "success")
 
         except Exception as e:
@@ -312,16 +328,16 @@ def excluir_alternativa(id):
             "message": "Não é possível excluir: alternativa possui obras vinculadas."
         }), 400
 
-    # remove imagem
-    if alt.id_img_anexo:
-        anexo = Anexo.query.get(alt.id_img_anexo)
-        if anexo and os.path.exists(anexo.endereco):
-            os.remove(anexo.endereco)
-        db.session.delete(anexo)
+    # remove imagem (o registro pode não existir mais: delete(None) quebrava)
+    anexo = Anexo.query.get(alt.id_img_anexo) if alt.id_img_anexo else None
+    arquivo_antigo = anexo.endereco if anexo else None
 
-    estudo.n_alternativas -= 1
+    estudo.n_alternativas = max((estudo.n_alternativas or 0) - 1, 0)
 
     db.session.delete(alt)
+    if anexo:
+        db.session.delete(anexo)
     db.session.commit()
+    _remover_arquivo(arquivo_antigo)
 
     return jsonify({"success": True})
