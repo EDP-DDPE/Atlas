@@ -34,6 +34,11 @@ ENDPOINTS_SO_SESSAO = {
 }
 
 
+def _eh_estatico(endpoint):
+    """Arquivo estático do app ou de algum blueprint."""
+    return endpoint is not None and (endpoint == 'static' or endpoint.endswith('.static'))
+
+
 class CustomJSONEncoder(JSONEncoder):
     def default(self, obj):
         if isinstance(obj, Decimal):
@@ -79,6 +84,10 @@ def create_app():
     app.config['SESSION_COOKIE_SECURE'] = True
     app.config['REMEMBER_COOKIE_SECURE'] = True
     app.config['MAX_CONTENT_LENGTH'] = 200 * 1024 * 1024
+    # Por padrão o Flask manda o navegador revalidar cada estático a cada
+    # página. Com cache curto ele reusa o arquivo; curto para que um deploy
+    # novo de JS/CSS chegue rápido (os arquivos não têm versão no nome).
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = int(os.getenv('STATIC_MAX_AGE', '600'))
 
     try:
         os.makedirs(app.instance_path)
@@ -183,6 +192,11 @@ def create_app():
 
     @app.before_request
     def carregar_usuario():
+        # Arquivos estáticos não usam o usuário: sem isso cada CSS/JS/imagem
+        # da página fazia uma consulta ao banco.
+        if _eh_estatico(request.endpoint):
+            g.user = None
+            return
 
         g.user = get_usuario_logado()
         if g.user:
@@ -199,7 +213,7 @@ def create_app():
         endpoint = request.endpoint
         if endpoint is None:            # 404/405: deixa o Flask responder
             return None
-        if (endpoint == 'static' or endpoint.endswith('.static')
+        if (_eh_estatico(endpoint)
                 or request.blueprint == 'auth'
                 or endpoint in ENDPOINTS_PUBLICOS):
             return None
