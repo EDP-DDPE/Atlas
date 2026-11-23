@@ -116,8 +116,10 @@ def editar_subestacao(id):
 @subestacao_bp.route("/subestacoes/nova", methods=["GET", "POST"])
 @requires_permission('criar')
 def nova_subestacao():
-    municipios = Municipio.query.all()
-    edps = EDP.query.all()
+    # O cadastro é feito pelo modal da listagem (POST JSON). O GET
+    # renderizava "nova_subestacao.html", que não existe (500).
+    if request.method == "GET":
+        return redirect(url_for("subestacoes.listar_subestacoes"))
 
     if request.method == "POST":
         data = request.get_json() or request.form
@@ -132,14 +134,20 @@ def nova_subestacao():
 
         if not all([nome, sigla, id_municipio, id_edp]):
             return jsonify({"erro": "Campos obrigatórios ausentes."}), 400
+        try:
+            for c in (lat, longitude):
+                if _coord(c) is not None:
+                    float(_coord(c))
+        except ValueError:
+            return jsonify({"erro": "Latitude/longitude inválidas."}), 400
 
         nova = Subestacao(
             nome=nome.strip(),
             sigla=sigla.strip(),
             id_municipio=int(id_municipio),
             id_edp=int(id_edp),
-            lat=lat.strip(),
-            long=longitude.strip(),
+            lat=_coord(lat),
+            long=_coord(longitude),
             fronteira=fronteira
         )
         db.session.add(nova)
@@ -147,7 +155,14 @@ def nova_subestacao():
 
         return jsonify({"msg": "Subestação cadastrada com sucesso!"}), 201
 
-    return render_template("nova_subestacao.html", municipios=municipios, edps=edps)
+
+def _coord(valor):
+    """Lat/long opcionais: None/"" viram None (antes None.strip() quebrava);
+    aceita vírgula decimal."""
+    if valor is None:
+        return None
+    texto = str(valor).strip().replace(",", ".")
+    return texto or None
 
 
 # 🔹 2. Endpoint para listar EDPs
