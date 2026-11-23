@@ -394,12 +394,10 @@ def llm_query():
                 for m in chat["messages"]
             ]
 
-            bot_text = AGENT._call_llm({
-                "messages": [
-                    {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. O usuário fez uma pergunta genérica sobre qualquer assunto.", clean_messages, schema_text)},
-                    {"role": "user", "content": prompt}
-                ]
-            })
+            bot_text = AGENT.responder_texto([
+                {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. O usuário fez uma pergunta genérica sobre qualquer assunto.", clean_messages, schema_text)},
+                {"role": "user", "content": prompt}
+            ])
 
             bot_message = {"text": bot_text, "role": "bot", "timestamp": datetime.now().isoformat(), "chat_id": chat_id}
 
@@ -417,12 +415,10 @@ def llm_query():
                 for m in chat["messages"]
             ]
 
-            bot_text = AGENT._call_llm({
-                "messages": [
-                    {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. Você é um especialista em rede elétrica, planejamento, estudos e obras da EDP.", clean_messages, schema_text)},
-                    {"role": "user", "content": prompt}
-                ]
-            })
+            bot_text = AGENT.responder_texto([
+                {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. Você é um especialista em rede elétrica, planejamento, estudos e obras da EDP.", clean_messages, schema_text)},
+                {"role": "user", "content": prompt}
+            ])
 
             bot_message = {"text": bot_text, "role": "bot", "timestamp": datetime.now().isoformat(), "chat_id": chat_id}
 

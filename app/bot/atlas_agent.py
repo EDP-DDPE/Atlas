@@ -498,6 +498,7 @@ TASKS = {
     "intent": {"timeout": 60,  "max_tokens": 300},
     "sql":    {"timeout": 120, "max_tokens": 2000},
     "ddpe":   {"timeout": 240, "max_tokens": 4096},
+    "chat":   {"timeout": 120, "max_tokens": 2000},
 }
 
 
@@ -863,6 +864,28 @@ aderente a este JSON Schema (respeite a ORDEM das chaves):
 
         r = self._criar(messages=full, **kwargs)
         return r.choices[0].message.content
+
+    def responder_texto(self, messages, max_attempts=3):
+        """Resposta em texto livre (sem JSON), para as conversas do chat.
+
+        As rotas do bot chamavam _call_llm, que só existia na versão antiga
+        (comentada) da classe — toda pergunta geral dava AttributeError.
+        """
+        cfg = TASKS["chat"]
+        erro = None
+        for tentativa in range(max_attempts):
+            kwargs = dict(model=self.model, messages=messages,
+                          max_tokens=cfg["max_tokens"], timeout=cfg["timeout"])
+            if self._suporta_temperature is not False:
+                kwargs["temperature"] = 0.3
+            try:
+                r = self._criar(**kwargs)
+                return r.choices[0].message.content or ""
+            except Exception as e:
+                erro = e
+                print(f"[LLM:chat] tentativa {tentativa + 1}/{max_attempts}: {e}")
+                time.sleep(2 ** tentativa)
+        raise RuntimeError(f"Falha ao chamar LLM na tarefa 'chat': {erro}")
 
     # ---------- contexto dinâmico ----------
 
