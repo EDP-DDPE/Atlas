@@ -295,17 +295,11 @@ class AlternativaForm(FlaskForm):
 
     def atualizar_circuitos(self, regiao: int, classe:str):
 
-        if classe == "A2":
-            circuitos = Circuito.query.filter_by(id_edp=regiao).filter(Circuito.tensao > 69).order_by(Circuito.circuito).all()
-        elif classe == 'A3':
-            circuitos = Circuito.query.filter_by(id_edp=regiao).filter(Circuito.tensao == 69).order_by(
-                Circuito.circuito).all()
-        elif classe == 'A3a':
-            circuitos = Circuito.query.filter_by(id_edp=regiao).filter(Circuito.tensao == 34.5).order_by(
-                Circuito.circuito).all()
-        else:
-            circuitos = Circuito.query.filter_by(id_edp=regiao).filter(Circuito.tensao < 30).order_by(
-                Circuito.circuito).all()
+        # subgrupo desconhecido/vazio continua caindo em A4, como antes
+        condicao = Circuito.filtro_subgrupo(classe)
+        if condicao is None:
+            condicao = Circuito.filtro_subgrupo("A4")
+        circuitos = Circuito.query.filter_by(id_edp=regiao).filter(condicao).order_by(Circuito.circuito).all()
 
         self.id_circuito.choices = [(0, 'Selecione um circuito')] + \
                                    [(circuito.id_circuito, f"{circuito.circuito}") for circuito in circuitos]

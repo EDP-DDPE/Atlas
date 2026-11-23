@@ -226,6 +226,24 @@ class Circuito(db.Model):
     edp = db.relationship('EDP', back_populates='circuitos', lazy='joined')
     alternativas = db.relationship('Alternativa', back_populates='circuito', lazy='select', passive_deletes=True)
 
+    @classmethod
+    def filtro_subgrupo(cls, subgrupo):
+        """Condição de tensão (kV) para o subgrupo tarifário, ou None se o
+        subgrupo for desconhecido. Faixas da ANEEL: A4 2,3-25 kV, A3a 30-44 kV,
+        A3 69 kV, A2 88-138 kV (acima disso também cai em A2).
+
+        Antes havia duas versões diferentes (forms: A4 < 30 e A3a == 34.5;
+        API: A4 < 20 e A3a entre 20 e 69), e a coluna é VARCHAR no script do
+        schema: o CAST evita comparar texto com número.
+        """
+        kv = db.cast(cls.tensao, db.Float)
+        return {
+            "A2": kv > 69,
+            "A3": kv == 69,
+            "A3a": db.and_(kv >= 30, kv < 69),
+            "A4": kv < 30,
+        }.get(subgrupo)
+
     def to_dict(self):
         return {
             'id_circuito': self.id_circuito,
