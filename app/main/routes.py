@@ -15,11 +15,14 @@ BGI_PATH = r"\\edpbr393\SourceFiles$\EDP_Settings\Wallpaper\BG_info\NewBGI\BGInf
 
 
 @main_bp.route("/debug")
+@requires_permission('admin')
 def debug():
     from flask import request, current_app
 
-    # Debug completo de todos os headers
-    all_headers = dict(request.headers)
+    # Só para admin, e sem Cookie/Authorization: a resposta devolvia todos
+    # os headers, inclusive o cookie de sessão de quem abrisse a página.
+    sensiveis = {"cookie", "authorization", "x-deploy-key"}
+    all_headers = {k: v for k, v in request.headers.items() if k.lower() not in sensiveis}
 
     return {
         "scheme": request.scheme,
