@@ -73,11 +73,13 @@ def requires_permission(permission):
                     flash("Você não está logado.", "danger")
                     return redirect(url_for("auth.public"))
 
-            if usuario.admin:
-                return f(*args, **kwargs)
-
+            # Bloqueio vem antes do admin: um admin bloqueado continuava com
+            # acesso total.
             if usuario.bloqueado:
                 return abort(403)
+
+            if usuario.admin:
+                return f(*args, **kwargs)
 
             if not getattr(usuario, permission, False):
                 flash("Você não tem a autorização necessária.", "error")
