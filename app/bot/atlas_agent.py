@@ -903,7 +903,12 @@ aderente a este JSON Schema (respeite a ORDEM das chaves):
         turnos = []
         for h in (hist or [])[-limite:]:
             role = h.get("role") or ("user" if h.get("user") else "assistant")
-            conteudo = h.get("content") or h.get("user") or h.get("assistant") or ""
+            # as rotas gravam role "bot"; a API só aceita user/assistant
+            role = "user" if role == "user" else "assistant"
+            # as rotas gravam o conteúdo em "text": sem lê-lo aqui o
+            # histórico chegava sempre vazio ao modelo
+            conteudo = (h.get("text") or h.get("content") or h.get("user")
+                        or h.get("assistant") or "")
             if conteudo:
                 turnos.append({"role": role, "content": str(conteudo)[:corte]})
         return turnos

@@ -352,6 +352,13 @@ def llm_query():
 
         chat = active_chats[chat_id]
 
+        # Histórico ANTERIOR à pergunta atual: a pergunta vai separada como
+        # última mensagem; incluí-la aqui também a duplicava no prompt.
+        clean_messages = [
+            {"role": m.get("role"), "text": m.get("text") or ""}
+            for m in chat["messages"][-8:]
+        ]
+
         # Adicionar a mensagem do usuário ao histórico
         chat["messages"].append({
             "text": prompt,
@@ -364,14 +371,6 @@ def llm_query():
         # ====================================================
         # 2) CLASSIFICAR INTENÇÃO
         # ====================================================
-        clean_messages = [
-            {
-                "role": m["role"],
-                "text": m["text"]
-            }
-            for m in chat["messages"]
-        ]
-
         intent_obj = AGENT.classify_intent(prompt, clean_messages)
         intent = intent_obj["intent"]
         confidence = intent_obj.get("confidence", 0.80)
@@ -386,13 +385,6 @@ def llm_query():
         # ---------> Caso 1: Pergunta geral
         if intent in ["general_question", "tech_help"]:
 
-            clean_messages = [
-                {
-                    "role": m["role"],
-                    "text": m["text"]
-                }
-                for m in chat["messages"]
-            ]
 
             bot_text = AGENT.responder_texto([
                 {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. O usuário fez uma pergunta genérica sobre qualquer assunto.", clean_messages, schema_text)},
@@ -407,13 +399,6 @@ def llm_query():
 
         # ---------> Caso 2: Pergunta sobre o sistema Atlas (sem SQL)
         if intent == "atlas_system_question":
-            clean_messages = [
-                {
-                    "role": m["role"],
-                    "text": m["text"]
-                }
-                for m in chat["messages"]
-            ]
 
             bot_text = AGENT.responder_texto([
                 {"role": "system", "content": generate_prompt_especialist("Você é o assistente oficial do Atlas. Você é um especialista em rede elétrica, planejamento, estudos e obras da EDP.", clean_messages, schema_text)},
@@ -438,13 +423,6 @@ def llm_query():
             # ------------------------------------------------
             # 4.2 — gerar SQL com o agente
             # ------------------------------------------------
-            clean_messages = [
-                {
-                    "role": m["role"],
-                    "text": m["text"]
-                }
-                for m in chat["messages"]
-            ]
 
             sql_json = AGENT.generate_sql(prompt, schema_text, clean_messages)
             sql_command = sql_json["sql"]
