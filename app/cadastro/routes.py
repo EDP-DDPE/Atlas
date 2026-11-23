@@ -6,7 +6,7 @@ from app.models import (db, Estudo, Empresa, Municipio, Regional, TipoSolicitaca
 
 from datetime import datetime, timedelta
 from app.auth import requires_permission, get_usuario_logado
-from app.api.routes import search_municipio_by_edp, get_resp_by_regional
+from app.api.routes import buscar_municipio, get_resp_by_regional
 from app.bot.atlas_agent import AtlasAgent
 from app.utils.activity_log import registrar_log
 from sqlalchemy import desc
@@ -181,17 +181,13 @@ def cadastro_estudo():
         if (edp := safe_int(dados_ia, "edp")) is not None:
             form.edp.data = edp
 
-        try:
-            m = search_municipio_by_edp(dados_ia.get('municipio'), int(dados_ia.get('edp')))
-        except:
-            m = None
-          
+        m = buscar_municipio(dados_ia.get('municipio'), safe_int(dados_ia, "edp"))
         if m is not None:
-            form.municipio.data = int(m['id'])
-            form.regional.data = int(m['id_regional'])
-            r = get_resp_by_regional(int(m['id_regional']))
-
-            form.resp_regiao.data = int(r['responsaveis'][0]['id'])
+            form.municipio.data = m.id_municipio
+            form.regional.data = m.id_regional
+            r = get_resp_by_regional(int(m.id_regional)) if m.id_regional else None
+            if r and r['responsaveis']:
+                form.resp_regiao.data = int(r['responsaveis'][0]['id'])
 
         form.latitude_cliente.data = dados_ia.get("latitude_cliente")
         form.longitude_cliente.data = dados_ia.get("longitude_cliente")

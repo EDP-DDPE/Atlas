@@ -94,10 +94,34 @@ def get_analises(viabilidade):
     return jsonify([a[0] for a in analises])
 
 
+def buscar_instalacao(numero):
+    """Instalação pelo número exato, aceitando zeros à esquerda.
+
+    Antes era contains() (LIKE '%x%'): digitar "123" trazia a primeira
+    instalação que tivesse 123 em qualquer posição, e o JS ainda trocava o
+    número digitado pelo dessa instalação.
+    """
+    numero = (numero or "").strip()
+    if not numero:
+        return None
+    cliente = Instalacao.query.filter(Instalacao.INSTALACAO == numero).first()
+    if cliente is not None:
+        return cliente
+    sem_zeros = numero.lstrip("0")
+    if not sem_zeros:
+        return None
+    for c in Instalacao.query.filter(Instalacao.INSTALACAO.endswith(sem_zeros)).limit(50):
+        if str(c.INSTALACAO).strip().lstrip("0") == sem_zeros:
+            return c
+    return None
+
+
 @api_bp.route("/api/cliente/<instalacao>")
 def get_cliente_by_instalacao(instalacao):
     try:
-        cliente = Instalacao.query.filter(Instalacao.INSTALACAO.contains(instalacao)).first()
+        cliente = buscar_instalacao(instalacao)
+        if cliente is None:
+            return Response(status=204)
         return jsonify({
             'regiao': cliente.EMPRESA,
             'instalacao': cliente.INSTALACAO,
@@ -205,6 +229,8 @@ def get_id_tipo_solicitacao(viabilidade, analise, pedido):
         .filter_by(viabilidade=viabilidade, analise=analise, pedido=pedido)
         .first()
     )
+    if item is None:
+        return jsonify({"id": None, "error": "Tipo de solicitação não encontrado"}), 404
     return jsonify({"id": item.id_tipo_solicitacao})
 
     pass
@@ -246,11 +272,20 @@ def internal_error(error):
 def not_found(error):
     return jsonify({'error': 'Endpoint não encontrado'}), 404
 
+def buscar_municipio(nome, id_edp):
+    """Município pelo nome (sem diferenciar maiúsculas) na EDP; None se não houver."""
+    if not nome or id_edp is None:
+        return None
+    return Municipio.query.filter_by(id_edp=id_edp, municipio=str(nome).strip().upper()).first()
+
+
 @api_bp.route("/api/municipio/<municipio>/<int:id_edp>")
 def search_municipio_by_edp(municipio, id_edp):
-    municipio = municipio.upper()
-    municipio = Municipio.query.filter_by(id_edp=id_edp, municipio=municipio).first()
-    return {'id': municipio.id_municipio, 'id_regional':municipio.id_regional}
+    # Antes, município inexistente dava AttributeError em None (500).
+    m = buscar_municipio(municipio, id_edp)
+    if m is None:
+        return {'id': None, 'id_regional': None, 'error': 'Município não encontrado'}, 404
+    return {'id': m.id_municipio, 'id_regional': m.id_regional}
 
 # Rotas AJAX para filtros dinâmicos no forms Cadastrar
 @api_bp.route("/api/municipios/<int:id_edp>")
