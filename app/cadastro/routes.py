@@ -31,13 +31,24 @@ def safe_int(d, chave):
     except (ValueError, TypeError):
         return None
 
-def gerar_proximo_documento():
+def gerar_proximo_documento(reservar=False):
+    """Próximo num_doc do ano (0001/25, 0002/25, ...).
+
+    reservar=True (usado ao gravar): lê com UPDLOCK/HOLDLOCK no SQL Server,
+    então outro cadastro simultâneo espera este commit em vez de ler o mesmo
+    "último" número. Antes dois estudos podiam sair com o mesmo num_doc e,
+    como a pasta de anexos é DDPE_<num_doc>, um sobrescrevia os arquivos do
+    outro. O lock vale até o fim da transação (commit/rollback).
+    """
     ano_atual = datetime.now().year
     sufixo_ano = str(ano_atual)[-2:]
 
     # Busca o último documento APENAS do ano atual
+    consulta = db.session.query(Estudo.num_doc)
+    if reservar:
+        consulta = consulta.with_hint(Estudo, "WITH (UPDLOCK, HOLDLOCK)", "mssql")
     doc_atual = (
-        db.session.query(Estudo.num_doc)
+        consulta
         .filter(Estudo.num_doc.like(f"%/{sufixo_ano}"))
         .order_by(desc(Estudo.num_doc))
         .first()
@@ -233,7 +244,7 @@ def cadastro_estudo():
         try:
             # Criar novo estudo
             novo_estudo = Estudo(
-                num_doc=gerar_proximo_documento(),
+                num_doc=gerar_proximo_documento(reservar=True),
                 protocolo=int(form.protocolo.data) if form.protocolo.data else None,
                 nome_projeto=form.nome_projeto.data,
                 descricao=form.descricao.data,
