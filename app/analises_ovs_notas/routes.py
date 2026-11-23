@@ -98,6 +98,11 @@ def _permissoes():
         "deletar": bool(getattr(u, "deletar", 0)),
     }
 
+# Acima disso _mapa_estudos busca todos os estudos com protocolo em vez de IN
+# (o SQL Server também limita ~2100 parâmetros por consulta).
+_MAX_PROTOCOLOS_IN = 500
+
+
 def _mapa_estudos(numeros):
     """ Recebe números de OV/Nota e devolve {numero_int: {"id", "num_doc"}}
     buscando pelo campo Estudo.protocolo. Se houver mais de um estudo com o
@@ -106,16 +111,19 @@ def _mapa_estudos(numeros):
     if not protocolos:
         return {}
 
+    query = (db.session.query(Estudo.protocolo, Estudo.id_estudo, Estudo.num_doc)
+             .order_by(Estudo.id_estudo))   # o maior id sobrescreve -> fica o mais recente
+    if len(protocolos) <= _MAX_PROTOCOLOS_IN:
+        query = query.filter(Estudo.protocolo.in_(protocolos))
+    else:
+        # Listagem inteira (~10 mil números): uma consulta só dos estudos com
+        # protocolo (são poucos) sai bem mais barata que lotes de IN com
+        # 1000 parâmetros cada (~6 s -> ~0,4 s medidos).
+        query = query.filter(Estudo.protocolo.isnot(None))
+
     mapa = {}
-    lista = list(protocolos)
-    # SQL Server limita ~2100 parâmetros por consulta -> busca em lotes
-    for i in range(0, len(lista), 1000):
-        lote = lista[i:i + 1000]
-        rows = (db.session.query(Estudo.protocolo, Estudo.id_estudo, Estudo.num_doc)
-                .filter(Estudo.protocolo.in_(lote))
-                .order_by(Estudo.id_estudo)   # o maior id sobrescreve -> fica o mais recente
-                .all())
-        for protocolo, id_estudo, num_doc in rows:
+    for protocolo, id_estudo, num_doc in query.all():
+        if int(protocolo) in protocolos:
             mapa[int(protocolo)] = {"id": id_estudo, "num_doc": num_doc}
     return mapa
 
