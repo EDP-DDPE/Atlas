@@ -105,6 +105,7 @@ def excluir_circuito(id):
         }), 400
     
 @circuito_bp.route('/circuitos/adicionar', methods=['POST'])
+@requires_permission('criar')
 def adicionar_circuito():
     if request.is_json:
         data = request.get_json()

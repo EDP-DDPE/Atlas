@@ -5,10 +5,10 @@ from unittest.mock import patch, MagicMock
 
 
 class TestApiDadosEstudo:
-    def test_sem_login_retorna_404_ou_200(self, client):
-        """/api/alternativa/estudo/<id> não tem @requires_permission."""
+    def test_sem_login_retorna_401(self, client):
+        """Rotas /api exigem login (checagem global do create_app)."""
         resp = client.get("/api/alternativa/estudo/999999")
-        assert resp.status_code in (200, 404)
+        assert resp.status_code == 401
 
     def test_estudo_inexistente_retorna_404(self, auth_client):
         client, _ = auth_client

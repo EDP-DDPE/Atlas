@@ -70,10 +70,10 @@ class TestNovaSubestacao:
 
 
 class TestApiSubestacao:
-    def test_sem_login_retorna_json(self, client):
-        """/subestacoes/<id>/api não tem @requires_permission."""
+    def test_sem_login_retorna_401(self, client):
+        """/subestacoes/<id>/api exige login."""
         resp = client.get("/subestacoes/999999/api")
-        assert resp.status_code == 404
+        assert resp.status_code == 401
 
     def test_inexistente_retorna_404(self, auth_client):
         client, _ = auth_client

@@ -1,6 +1,7 @@
 """Testes para o blueprint de circuitos."""
 
 import pytest
+from tests.conftest import assert_redirect
 
 
 class TestListarCircuitos:
@@ -21,10 +22,10 @@ class TestListarCircuitos:
 
 
 class TestAdicionarCircuito:
-    def test_sem_login_retorna_resposta(self, client):
-        """/circuitos/adicionar não tem @requires_permission."""
+    def test_sem_login_redireciona(self, client):
+        """/circuitos/adicionar exige login."""
         resp = client.post("/circuitos/adicionar", data={})
-        assert resp.status_code in (200, 400, 422)
+        assert_redirect(resp, "/auth/public")
 
     def test_adicionar_sem_dados_retorna_erro(self, auth_client):
         client, _ = auth_client

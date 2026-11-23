@@ -1,6 +1,7 @@
 """Testes para o blueprint de listagem de estudos."""
 
 import pytest
+from tests.conftest import assert_redirect
 import json
 from unittest.mock import patch, MagicMock
 
@@ -23,10 +24,10 @@ class TestListarPage:
 
 
 class TestApiEstudos:
-    def test_sem_login_retorna_dados(self, client):
-        """/listar/api/estudos não tem @requires_permission — retorna JSON mesmo sem login."""
+    def test_sem_login_retorna_401(self, client):
+        """/listar/api/estudos exige login."""
         resp = client.get("/listar/api/estudos?page=1&per_page=5")
-        assert resp.status_code == 200
+        assert resp.status_code == 401
 
     def test_com_login_retorna_json(self, auth_client):
         client, _ = auth_client
@@ -80,10 +81,10 @@ class TestApiEstudos:
 
 
 class TestApiStatus:
-    def test_get_status_sem_login_retorna_json(self, client):
-        """/listar/api/status/<id> não tem @requires_permission."""
+    def test_get_status_sem_login_retorna_401(self, client):
+        """/listar/api/status/<id> exige login."""
         resp = client.get("/listar/api/status/999999")
-        assert resp.status_code == 200
+        assert resp.status_code == 401
 
     def test_get_status_inexistente_retorna_lista_vazia(self, auth_client):
         client, _ = auth_client
@@ -162,9 +163,9 @@ class TestDownloadAnexo:
 
 class TestDetalhesEstudo:
     def test_detalhes_sem_login_retorna_resposta(self, client):
-        """/listar/estudos/<id> não tem @requires_permission — qualquer resposta é válida."""
+        """/listar/estudos/<id> exige login."""
         resp = client.get("/listar/estudos/999999")
-        assert resp.status_code in (200, 404, 500)
+        assert_redirect(resp, "/auth/public")
 
     def test_detalhes_inexistente_retorna_404(self, auth_client):
         """Estudo inexistente pode retornar 404 ou HTML vazio dependendo da implementação."""

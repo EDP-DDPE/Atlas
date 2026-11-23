@@ -34,6 +34,7 @@ def listar_status(id_estudo):
 
 
 @status_bp.route("/estudos/<int:id_estudo>/status/save", methods=["POST"])
+@requires_permission('editar')
 def salvar_status(id_estudo):
     id_status = request.form.get("id_status")
     id_status_tipo = request.form["id_status_tipo"]

@@ -1,4 +1,4 @@
-from flask import Flask, render_template, session, redirect, url_for, request, g
+from flask import Flask, render_template, session, redirect, url_for, request, g, jsonify, flash
 import os
 from werkzeug.middleware.proxy_fix import ProxyFix
 import msal
@@ -14,6 +14,24 @@ from json import JSONEncoder
 from decimal import Decimal
 
 
+
+
+# Rotas acessíveis sem login (além de static e do blueprint auth).
+ENDPOINTS_PUBLICOS = {
+    'main.health_check',
+    'main.bginfo_latest',      # imagem de fundo da tela de login
+    'main.bginfo_timestamp',
+    'expansion.ticket',        # trata a ausência de sessão por conta própria
+    'deploy.deploy',           # protegido pela DEPLOY_KEY
+}
+
+# Rotas que exigem login na Microsoft mas não cadastro no Atlas.
+ENDPOINTS_SO_SESSAO = {
+    'main.home',               # mostra a mensagem de "sem cadastro"
+    'user.user',
+    'user.me',
+    'novidades.preferencia',
+}
 
 
 class CustomJSONEncoder(JSONEncoder):
@@ -170,6 +188,45 @@ def create_app():
         if g.user:
             g.user.first_name = str(g.user.nome).split(sep=' ')[0]
             g.user.chat_dir = f'app/bot/chats/{g.user.matricula}'
+
+    @app.before_request
+    def exigir_login():
+        """Barra qualquer rota que não seja pública para quem não está logado
+        (ou não está cadastrado / está bloqueado no Atlas).
+
+        Antes só as rotas com @requires_permission checavam o login, e várias
+        rotas de API (inclusive de escrita) ficavam abertas.
+        """
+        endpoint = request.endpoint
+        if endpoint is None:            # 404/405: deixa o Flask responder
+            return None
+        if (endpoint == 'static' or endpoint.endswith('.static')
+                or request.blueprint == 'auth'
+                or endpoint in ENDPOINTS_PUBLICOS):
+            return None
+
+        logado = 'user' in session
+        if logado and g.user is not None and not g.user.bloqueado:
+            return None
+        if logado and endpoint in ENDPOINTS_SO_SESSAO:
+            return None
+
+        # Chamadas AJAX/API recebem JSON; navegação e forms recebem redirect
+        # (mesmo comportamento que o @requires_permission já tinha).
+        quer_json = (request.is_json
+                     or '/api' in request.path
+                     or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+                     or request.accept_mimetypes.best_match(
+                         ['text/html', 'application/json']) == 'application/json')
+        if not logado:
+            if quer_json:
+                return jsonify({'error': 'Não autenticado.'}), 401
+            return redirect(url_for('auth.public'))
+
+        if quer_json:
+            return jsonify({'error': 'Usuário sem acesso ao Atlas.'}), 403
+        flash('Você não tem acesso ao Atlas. Procure um administrador.', 'danger')
+        return redirect(url_for('main.home'))
 
     @app.context_processor
     def inject_user():

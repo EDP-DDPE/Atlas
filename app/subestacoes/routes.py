@@ -114,6 +114,7 @@ def editar_subestacao(id):
 
 # 🔹 1. Página/modal de novo cadastro
 @subestacao_bp.route("/subestacoes/nova", methods=["GET", "POST"])
+@requires_permission('criar')
 def nova_subestacao():
     municipios = Municipio.query.all()
     edps = EDP.query.all()

@@ -324,6 +324,7 @@ def api_status(id_estudo):
 
 
 @listar_bp.post("/listar/api/status/salvar")
+@requires_permission('editar')
 def salvar_status():
     data = request.json
 

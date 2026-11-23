@@ -26,7 +26,7 @@ class TestApiEmpresa:
     def test_sem_login_retorna_404_ou_200(self, client):
         """/empresas/<id>/api — verificar se requer auth."""
         resp = client.get("/empresas/999999/api")
-        assert resp.status_code in (200, 301, 302, 404)
+        assert resp.status_code in (301, 302, 401)
 
     def test_inexistente_retorna_404(self, auth_client):
         client, _ = auth_client
