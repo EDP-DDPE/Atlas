@@ -498,7 +498,15 @@ def editar_estudo(id_estudo):
             estudo.data_alteracao = datetime.today()
             estudo.tipo_geracao = form.tipo_geracao.data
 
-            anexos_excluir = request.form.getlist('excluir_anexo')
+            # Só anexos deste estudo: antes o id vinha do form e qualquer
+            # anexo do banco podia ser apagado. Os arquivos só são removidos
+            # depois do commit, para não sumirem do disco se o commit falhar.
+            ids_excluir = [int(i) for i in request.form.getlist('excluir_anexo') if str(i).isdigit()]
+            anexos_excluir = (
+                Anexo.query.filter(Anexo.id_anexo.in_(ids_excluir),
+                                   Anexo.id_estudo == estudo.id_estudo).all()
+                if ids_excluir else []
+            )
 
 
             # Upload de novos arquivos (opcional)
@@ -534,14 +542,17 @@ def editar_estudo(id_estudo):
                     )
                     db.session.add(novo_anexo)
 
-            for id_anexo in anexos_excluir:
-                anexo = Anexo.query.get_or_404(id_anexo)
-                if anexo:
-                    if os.path.exists(anexo.endereco):
-                        os.remove(anexo.endereco)
-                    db.session.delete(anexo)
+            arquivos_remover = [a.endereco for a in anexos_excluir]
+            for anexo in anexos_excluir:
+                db.session.delete(anexo)
 
             db.session.commit()
+            for caminho in arquivos_remover:
+                try:
+                    if caminho and os.path.exists(caminho):
+                        os.remove(caminho)
+                except OSError as e:
+                    current_app.logger.warning("Não removi o anexo %s: %s", caminho, e)
             registrar_log('editar_estudo', 'estudo', estudo.id_estudo,
                           f'Editou o estudo {estudo.num_doc} - {estudo.nome_projeto}')
             flash(f'Estudo {estudo.num_doc} atualizado com sucesso!', 'success')
@@ -551,8 +562,16 @@ def editar_estudo(id_estudo):
             db.session.rollback()
             current_app.logger.error(f"Erro ao editar estudo: {str(e)}")
             flash('Erro ao salvar alterações. Tente novamente.', 'error')
+        # Num POST que não salvou, o form fica com o que o usuário digitou;
+        # antes ele era preenchido de novo com os dados do banco e a edição
+        # se perdia sem nenhuma mensagem.
+        return render_template('cadastro/editar_estudo.html', form=form, estudo=estudo, anexos=anexos, datetime=datetime)
 
-
+    if request.method == 'POST':
+        erros = [f"{getattr(form, campo).label.text}: {'; '.join(msgs)}"
+                 for campo, msgs in form.errors.items() if hasattr(form, campo)]
+        flash('Não foi possível salvar. Corrija os campos: ' + ' | '.join(erros), 'danger')
+        return render_template('cadastro/editar_estudo.html', form=form, estudo=estudo, anexos=anexos, datetime=datetime)
 
     # Preenche os dados no formulário (GET)
     # Aba Básicas
