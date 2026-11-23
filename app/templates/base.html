@@ -16,16 +16,9 @@
     <!-- Select2 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
-    <!-- Mapa do Leaflet -->
-<!--    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>-->
-
-<!--    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>-->
-
-    <link rel="stylesheet" href="{{ url_for('cadastro.static', filename='leaflet/leaflet.css') }}">
-    <script src="{{ url_for('cadastro.static', filename='leaflet/leaflet.js') }}"></script>
-
-    <script src="{{ url_for('main.static', filename='chart/chart.js') }}"></script>
-    <script src="{{ url_for('main.static', filename='chart/chartjs-plugin-zoom@2.js') }}"></script>
+    <!-- Leaflet (mapa) é carregado só nas páginas que têm mapa (cadastro,
+         edição de estudo, subestações), pelo template leaflet.html.
+         Chart.js vai no fim do <body>, para não travar a exibição da página. -->
 
 
     <style>
@@ -472,12 +465,13 @@
 <!--    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>-->
     <script src="{{ url_for('main.static', filename='select2/select2.min.js') }}"></script>
 
+    <!-- Chart.js: gráficos do widget do Atlas GPT, da página do chat e do
+         gerencial. Antes ficava no <head>, travando a exibição de toda página. -->
+    <script src="{{ url_for('main.static', filename='chart/chart.js') }}"></script>
+    <script src="{{ url_for('main.static', filename='chart/chartjs-plugin-zoom@2.js') }}"></script>
 
-    <!-- Sweet Alert -->
-    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-    <!-- Panzoom.js (zoom e pan) -->
-    <script src="https://cdn.jsdelivr.net/npm/@panzoom/panzoom@4.5.1/dist/panzoom.min.js"></script>
+    <!-- SweetAlert2 e Panzoom saíram daqui: SweetAlert só é usado na edição de
+         estudo (carregado lá) e Panzoom não é usado por nenhuma página ativa. -->
 
 <!--    <script>-->
 <!--        const overlay = document.getElementById("loadingOverlay");-->

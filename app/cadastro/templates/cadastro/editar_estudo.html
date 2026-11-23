@@ -832,7 +832,10 @@
 
 <!-- Mesmo script da tela de cadastro: mapa, selects em cascata, coordenadas e
      circuitos próximos. Define os handlers no seu próprio document.ready. -->
+{% include 'leaflet.html' %}
 <script src="{{url_for('cadastro.static', filename='js/localizacao_functions.js') }}"></script>
+<!-- SweetAlert2: confirmações desta página (não é mais carregado no base.html) -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
 
