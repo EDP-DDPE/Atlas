@@ -370,41 +370,57 @@ def cadastro_estudo():
 @cadastro_bp.route("/estudos/ia/upload", methods=["POST"])
 @requires_permission('criar')
 def upload_ddpe_ia():
-    #try:
     arquivos = request.files.getlist("arquivo")
     arquivos = [a for a in arquivos if a and a.filename]
 
     if not arquivos:
         return jsonify({"success": False, "message": "Nenhum arquivo enviado."}), 400
 
-    temp_dir = tempfile.gettempdir()
-
     # ==========================
     # EXTRAIR TEXTO DOS PDFs
     # ==========================
+    # Pasta temporária própria por requisição: antes os PDFs iam para a raiz
+    # do temp com o nome original (dois usuários com "DDPE.pdf" ao mesmo
+    # tempo se sobrescreviam) e nunca eram apagados.
     texto_pdf = ""
     nomes_seguros = []
-    for arquivo in arquivos:
-        nome_seguro = secure_filename(arquivo.filename)
-        nomes_seguros.append(nome_seguro)
+    try:
+        with tempfile.TemporaryDirectory(prefix="atlas_ddpe_") as temp_dir:
+            for n, arquivo in enumerate(arquivos):
+                nome_seguro = secure_filename(arquivo.filename) or f"arquivo_{n}.pdf"
+                nomes_seguros.append(nome_seguro)
 
-        # salva temporariamente
-        temp_path = os.path.join(temp_dir, nome_seguro)
-        arquivo.save(temp_path)
+                temp_path = os.path.join(temp_dir, f"{n}_{nome_seguro}")
+                arquivo.save(temp_path)
 
-        texto_pdf += f"Nome do arquivo: {nome_seguro} \n"
-        with pdfplumber.open(temp_path) as pdf:
-            for page in pdf.pages:
-                texto_pdf += page.extract_text() + "\n"
-        texto_pdf += "\n"
+                texto_pdf += f"Nome do arquivo: {nome_seguro} \n"
+                with pdfplumber.open(temp_path) as pdf:
+                    for page in pdf.pages:
+                        # extract_text() pode devolver None em página sem texto
+                        # (conforme a versão do pdfplumber), e o "+" quebrava.
+                        texto_pdf += (page.extract_text() or "") + "\n"
+                texto_pdf += "\n"
+    except Exception:
+        current_app.logger.exception("Erro ao ler PDF no upload_ddpe_ia")
+        return jsonify({"success": False,
+                        "message": "Não consegui ler o arquivo. Envie um PDF válido."}), 400
 
     nome_seguro = ", ".join(nomes_seguros)
+
+    texto_util = "".join(l for l in texto_pdf.splitlines() if not l.startswith("Nome do arquivo:"))
+    if not texto_util.strip():
+        return jsonify({"success": False,
+                        "message": "O PDF não tem texto extraível (provavelmente é uma digitalização)."}), 400
 
     # ==========================
     # CHAMAR MAVERICK NO DATABRICKS
     # ==========================
-
-    dados_ia = AGENT.parse_pdf(texto_pdf)
+    try:
+        dados_ia = AGENT.parse_pdf(texto_pdf)
+    except Exception:
+        current_app.logger.exception("Erro IA DDPE")
+        return jsonify({"success": False,
+                        "message": "A IA não conseguiu processar o documento. Tente novamente."}), 502
 
     # guarda na sessão para usar no cadastro
     session["ia_prefill_estudo"] = dados_ia
@@ -413,8 +429,7 @@ def upload_ddpe_ia():
     from app.analises_ovs_notas.routes import SESSAO_ANEXOS_ORIGEM
     session.pop(SESSAO_ANEXOS_ORIGEM, None)
 
-    print('Resultado LLM:')
-    print(dados_ia)
+    current_app.logger.debug("Resultado LLM: %s", dados_ia)
 
     registrar_log('ia_cadastro', 'estudo', None,
                   f'Usou a IA para pré-cadastrar estudo a partir de: {nome_seguro}')
@@ -423,10 +438,6 @@ def upload_ddpe_ia():
         "success": True,
         "redirect": url_for("cadastro.cadastro_estudo", ia_prefill=1)
     })
-
-    # except Exception as e:
-    #     current_app.logger.error(f"Erro IA DDPE: {str(e)}")
-    #     return jsonify({"success": False, "message": str(e)}), 500
 
 def carregar_classificacao(form, id):
     classificacao = TipoSolicitacao.query.get_or_404(id)

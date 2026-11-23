@@ -717,7 +717,8 @@
                     }
                 },
                 error: function(xhr) {
-                    showToast("Erro ao processar PDF com IA.", "error");
+                    const msg = xhr.responseJSON && xhr.responseJSON.message;
+                    showToast(msg || "Erro ao processar PDF com IA.", "error");
                 },
                 complete: function() {
                     window.hideLoading();
