@@ -216,6 +216,17 @@ def montar_status(historico, tipo, tem_estudo=False):
         "encerrado": situacao == "finalizado",   # finalizados só têm "Visualizar"
     }
 
+def _status_atualizado(tipo, numero):
+    """ Status (badge + situação) de um item depois de registrar um status,
+    para a tela atualizar só essa linha em vez de recarregar a listagem
+    inteira (~10 mil notas). Mesmo cálculo da listagem. """
+    modelo, coluna = (StatusOvs, StatusOvs.OV) if tipo == "ov" else (StatusNotas, StatusNotas.NOTA)
+    historico = modelo.query.filter(coluna == numero).all()
+    estudo = _estudo(_mapa_estudos([numero]), numero)
+    return {"numero": numero,
+            "item_status": montar_status(historico, tipo, tem_estudo=estudo is not None)}
+
+
 def _linhas(modelo, ordem):
     """ Todas as linhas da tabela como tuplas nomeadas (r.OV, r.STATUS_OV...),
     sem montar objetos ORM nem colocá-los na sessão: nas listagens de ~10 mil
@@ -286,7 +297,8 @@ def registrar_status_ov(id):
 
     try:
         db.session.commit()
-        return jsonify({"status": "success", "message": "Status registrado"})
+        return jsonify({"status": "success", "message": "Status registrado",
+                        **_status_atualizado("ov", ov.OV)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -354,7 +366,8 @@ def encerramento_manual_nota(id):
     try:
         db.session.commit()
         rotulo = "encerrada" if status == "ENCE" else "rejeitada"
-        return jsonify({"status": "success", "message": f"Nota {nota.NOTA} {rotulo}."})
+        return jsonify({"status": "success", "message": f"Nota {nota.NOTA} {rotulo}.",
+                        **_status_atualizado("nota", nota.NOTA)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"status": "error", "message": str(e)}), 500
@@ -381,7 +394,8 @@ def registrar_status_nota(id):
     db.session.add(novo_status)
     try:
         db.session.commit()
-        return jsonify({"status": "success", "message": "Status registrado!"})
+        return jsonify({"status": "success", "message": "Status registrado!",
+                        **_status_atualizado("nota", nota.NOTA)})
     except Exception as e:
         db.session.rollback()
         return jsonify({"status": "error", "message": str(e)}), 500

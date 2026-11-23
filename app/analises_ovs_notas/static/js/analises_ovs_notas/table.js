@@ -123,6 +123,24 @@ export function setupPageSize() {
     });
 }
 
+/**
+ * Atualiza o status das linhas de um número (OV/Nota) com o que o servidor
+ * devolveu ao registrar o status, sem recarregar a listagem inteira.
+ * Sem "item_status" na resposta, recarrega tudo como antes.
+ */
+export function atualizarStatusItem(tipo, resp) {
+    if (!resp || !resp.item_status) {
+        return tipo === "ov" ? loadOvs() : loadNotas();
+    }
+    const st = tipo === "ov" ? state.ovs : state.notas;
+    const campo = tipo === "ov" ? "ov" : "nota";
+    const numero = String(resp.numero);
+    st.data.forEach(i => {
+        if (String(i[campo]) === numero) i.status = resp.item_status;
+    });
+    aplicarFiltros(tipo, true);   // mantém filtros/ordenação/página atuais
+}
+
 // ---------- OVs ----------
 export function loadOvs() {
     showLoading();

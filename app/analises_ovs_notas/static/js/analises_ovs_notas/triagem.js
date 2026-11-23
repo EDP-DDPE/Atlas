@@ -1,6 +1,6 @@
 // triagem.js — modal de análise: detalhes, descrição, arquivos e decisão
 import { showNotification } from "./utils.js";
-import { loadOvs, loadNotas } from "./table.js";
+import { atualizarStatusItem } from "./table.js";
 
 let podeDeletar = false;
 let somenteLeitura = false;
@@ -228,10 +228,10 @@ export function salvarTriagem() {
         method: "POST",
         data: JSON.stringify({ status }),
         contentType: "application/json",
-        success: function () {
+        success: function (resp) {
             bootstrap.Modal.getInstance(document.getElementById("modalTriagem")).hide();
             showNotification("Status registrado!", "success");
-            tipo === "ov" ? loadOvs() : loadNotas();
+            atualizarStatusItem(tipo, resp);
         },
         error: function (xhr) {
             const msg = (xhr.responseJSON && xhr.responseJSON.message) || "Erro ao salvar.";
@@ -290,7 +290,7 @@ export function confirmarEncerramento() {
         success: resp => {
             bootstrap.Modal.getInstance(document.getElementById("modalTriagem")).hide();
             showNotification(resp.message || "Status registrado!", "success");
-            loadNotas();
+            atualizarStatusItem("nota", resp);
         },
         error: xhr => {
             const msg = (xhr.responseJSON && xhr.responseJSON.message) || "Erro ao registrar.";
