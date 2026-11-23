@@ -215,17 +215,18 @@ def cadastro_estudo():
         #Aba Observações
         form.observacao.data = dados_ia.get("observacao")
 
-        # Aba Datas
-        try:
-            if dados_ia.get("data_abertura_cliente"):
-                form.data_abertura_cliente.data = datetime.strptime(dados_ia.get("data_abertura_cliente"), "%Y-%m-%d")
-            if dados_ia.get("data_desejada_cliente"):
-                form.data_desejada_cliente.data = datetime.strptime(dados_ia.get("data_desejada_cliente"), "%Y-%m-%d")
-            if dados_ia.get("data_vencimento_cliente"):
-                    form.data_vencimento_cliente.data = datetime.strptime(dados_ia.get("data_vencimento_cliente"),
-                                                                        "%Y-%m-%d")
-        except:
-            pass
+        # Aba Datas. Cada data é lida separadamente: antes uma data inválida
+        # descartava as seguintes, e data_vencimento_ddpe/data_prevista_conexao
+        # (que o "Criar estudo" a partir da OV/Nota manda) nunca eram lidas.
+        for campo in ("data_abertura_cliente", "data_desejada_cliente", "data_vencimento_cliente",
+                      "data_prevista_conexao", "data_vencimento_ddpe"):
+            valor = dados_ia.get(campo)
+            if not valor:
+                continue
+            try:
+                getattr(form, campo).data = datetime.strptime(str(valor)[:10], "%Y-%m-%d").date()
+            except ValueError:
+                current_app.logger.info("Data pré-preenchida inválida em %s: %r", campo, valor)
 
     if request.method == 'POST' and form.validate_on_submit():
 
