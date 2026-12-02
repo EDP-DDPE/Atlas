@@ -153,14 +153,35 @@ imgElement.addEventListener("load", () => {
 
 let _idEstudoDownload = null;
 
-function abrirModalDownload(idEstudo) {
+// O modal de opções agora fica no listar.html, irmão do modal de detalhes
+// (antes ficava dentro dele). Dois modais abertos ao mesmo tempo: este vai
+// por cima, com o próprio fundo escuro por cima dos detalhes.
+const modalDownloadEl = document.getElementById('modalDownloadOpcoes');
+if (modalDownloadEl) {
+    modalDownloadEl.style.zIndex = 1065;
+    modalDownloadEl.addEventListener('shown.bs.modal', () => {
+        const fundos = document.querySelectorAll('.modal-backdrop');
+        if (fundos.length > 1) fundos[fundos.length - 1].style.zIndex = 1060;
+    });
+    // Ao fechar, o Bootstrap tira "modal-open" do body mesmo com os detalhes
+    // ainda abertos, e a página de trás voltava a rolar.
+    modalDownloadEl.addEventListener('hidden.bs.modal', () => {
+        if (document.querySelector('.modal.show')) document.body.classList.add('modal-open');
+    });
+}
+
+function abrirModalDownload(idEstudo, mostrarFluxoReverso = false) {
     _idEstudoDownload = idEstudo;
 
     // Limpa seleções anteriores
-    document.querySelectorAll('input[name="multiplas_etapas"]').forEach(r => r.checked = false);
-    document.querySelectorAll('input[name="alternativa_unica"]').forEach(r => r.checked = false);
+    document.querySelectorAll('#modalDownloadOpcoes input[type="radio"]').forEach(r => r.checked = false);
     document.getElementById('erro_etapas').style.display = 'none';
     document.getElementById('erro_alternativa').style.display = 'none';
+    document.getElementById('erro_fluxo').style.display = 'none';
+
+    // Pergunta de fluxo reverso só vale para MMGD fora de "Solução AT"
+    document.getElementById('blocoFluxoReverso')
+        .classList.toggle('d-none', !mostrarFluxoReverso);
 
     const modal = bootstrap.Modal.getOrCreateInstance(
         document.getElementById('modalDownloadOpcoes')
@@ -200,7 +221,9 @@ async function confirmarDownload(e) {
     }
 
     // ✅ valida fluxo reverso apenas se a pergunta existir
-    if (document.querySelector('input[name="fluxo_reverso"]')) {
+    const perguntaFluxoVisivel =
+        !document.getElementById('blocoFluxoReverso')?.classList.contains('d-none');
+    if (perguntaFluxoVisivel) {
         if (!fluxo_reverso) {
             if (erroFluxo) erroFluxo.style.display = 'block';
             valido = false;

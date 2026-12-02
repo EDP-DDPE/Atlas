@@ -504,12 +504,18 @@
             overlay.style.display = "none";
         };
 
+        // Rede de segurança: um link que devolve arquivo (Content-Disposition:
+        // attachment) não troca de página, então o "pageshow" nunca chega e o
+        // overlay ficava preso para sempre por cima de tudo (inclusive modais).
+        let _pageLoadingTimer = null;
         window.showPageLoading = function() {
             const ov = document.getElementById("pageLoadingOverlay");
             if (ov) {
                 ov.style.display = "flex";
                 ov.classList.remove("hidden");
             }
+            clearTimeout(_pageLoadingTimer);
+            _pageLoadingTimer = setTimeout(window.hidePageLoading, 8000);
         };
 
         window.hidePageLoading = function() {

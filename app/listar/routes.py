@@ -438,6 +438,7 @@ def excluir(id_estudo):
 
 
 @listar_bp.route("/listar/imagem/<int:id>")
+@requires_permission('visualizar')
 def visualizar_imagem(id):
     img = Anexo.query.get_or_404(id)
 

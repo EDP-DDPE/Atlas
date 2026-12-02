@@ -20,7 +20,8 @@
 
                     if (value === null || value === undefined) value = "";
 
-                    row.append(`<td data-column="${col.key}">${value}</td>`);
+                    // .text() escapa: dado do banco não pode virar HTML/script.
+                    row.append($("<td></td>").attr("data-column", col.key).text(value));
                 }
             });
 
@@ -98,15 +99,14 @@
             } else {
                 const currentValue = state.columnFilters[col.key] || "";
 
-                filterRow.append(`
-                    <th data-column="${col.key}">
-                        <input type="text"
-                               class="filter-input"
-                               data-filter="${col.key}"
-                               value="${currentValue}"
-                               placeholder="Filtrar ${col.label}...">
-                    </th>
-                `);
+                const $input = $(`
+                    <input type="text"
+                           class="filter-input"
+                           data-filter="${col.key}"
+                           placeholder="Filtrar ${col.label}...">
+                `).val(currentValue);   // .val() não deixa aspas quebrarem o atributo
+
+                filterRow.append($(`<th data-column="${col.key}"></th>`).append($input));
             }
         });
     }

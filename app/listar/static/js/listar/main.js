@@ -23,10 +23,22 @@ export let state = {
     hasNext: false
 };
 
-export function load() {
-    window.showLoading();
+// Overlay só da tabela (id próprio; antes repetia o "loadingOverlay" do base.html).
+const showTableLoading = () => $("#tableLoadingOverlay").show();
+const hideTableLoading = () => $("#tableLoadingOverlay").hide();
 
-    fetchEstudos(state)
+// Busca em andamento: uma nova cancela a anterior, para que uma resposta
+// atrasada de um filtro antigo não sobrescreva o resultado mais recente.
+let currentRequest = null;
+
+export function load() {
+    if (currentRequest) currentRequest.abort();
+    showTableLoading();
+
+    const req = fetchEstudos(state);
+    currentRequest = req;
+
+    req
         .done(resp => {
             window.__lastLoadedItems = resp.items;
             state.hasNext = resp.has_next;
@@ -39,11 +51,16 @@ export function load() {
 
             updateRecordInfo(resp);
         })
-        .fail(err => {
-            console.error("Erro ao carregar estudos:", err);
+        .fail((xhr, textStatus) => {
+            if (textStatus === "abort") return;   // substituída por uma busca nova
+            console.error("Erro ao carregar estudos:", xhr);
+            if (window.showToast) window.showToast("Erro ao carregar estudos.", "error");
         })
         .always(() => {
-            window.hideLoading();
+            // Só a busca mais recente desliga o overlay.
+            if (currentRequest !== req) return;
+            currentRequest = null;
+            hideTableLoading();
         });
 }
 

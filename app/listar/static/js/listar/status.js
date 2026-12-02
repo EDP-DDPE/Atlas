@@ -26,18 +26,29 @@ export function abrirStatus(idEstudo) {
                 return;
             }
 
+            // Texto livre (observação) vai escapado: antes entrava como HTML.
+            const esc = v => $("<div>").text(v ?? "").html();
             const rows = historico.map(s => `
                 <tr>
-                    <td>${s.data_ocorrencia || "-"}</td>
-                    <td>${s.status}</td>
-                    <td>${s.observacao || "-"}</td>
-                    <td>${s.criado_por}</td>
-                    <td>${s.data}</td>
+                    <td>${esc(s.data_ocorrencia || "-")}</td>
+                    <td>${esc(s.status)}</td>
+                    <td>${esc(s.observacao || "-")}</td>
+                    <td>${esc(s.criado_por)}</td>
+                    <td>${esc(s.data)}</td>
                     <td class="text-center"></td>
                 </tr>
             `).join("");
 
             $("#status-historico-body").html(rows);
+        })
+        .fail(err => {
+            // Sem isso, um erro deixava "Carregando histórico..." para sempre.
+            console.error("Erro ao carregar histórico de status:", err);
+            $("#status-historico-body").html(`
+                <tr><td colspan="6" class="text-center text-danger py-4">
+                    Erro ao carregar o histórico de status.
+                </td></tr>
+            `);
         });
 
     // Abre o modal
