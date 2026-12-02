@@ -79,6 +79,20 @@ class TestApiEstudos:
         resp = client.get("/listar/api/estudos?export=xlsx")
         assert resp.status_code in (200, 400)
 
+    @pytest.mark.parametrize("params", [
+        {"search": "zz__nao_existe__zz"},
+        {"filters": json.dumps({"num_doc": "zz__nao_existe__zz"})},
+    ])
+    def test_exportacao_respeita_busca_e_filtros(self, auth_client, params):
+        """A exportação usa a mesma busca/filtros da tela (antes exportava tudo)."""
+        client, _ = auth_client
+        resp = client.get("/listar/api/estudos", query_string={
+            "export": "csv", "columns": "id_estudo,num_doc", **params,
+        })
+        assert resp.status_code == 200
+        linhas = [l for l in resp.data.decode("utf-8").splitlines() if l.strip()]
+        assert linhas == ["id_estudo;num_doc"]   # só o cabeçalho
+
 
 class TestApiStatus:
     def test_get_status_sem_login_retorna_401(self, client):

@@ -120,7 +120,9 @@ def api_estudos():
         ]
 
     columns_requested = [c for c in columns_requested if c != "acoes"]
-    selected_keys = columns_requested if columns_requested else list(COLUMN_MAP.keys())
+    # Cópia: mais abaixo entra "acoes" em selected_keys e, sendo a mesma lista,
+    # a exportação ganhava uma coluna "acoes" (repetindo o id_estudo).
+    selected_keys = list(columns_requested) if columns_requested else list(COLUMN_MAP.keys())
 
     column_filters = ler_filtros(request.args.get("filters"))
 

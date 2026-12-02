@@ -30,15 +30,17 @@ export async function exportData(format) {
         .map(col => col.key);
 
     // 2️⃣ Monta URL da API com filtros + ordenação + colunas
+    // Mesmos critérios da tabela na tela: busca global e filtros por coluna.
+    // Antes lia state.globalSearch (não existe; o certo é state.search) e não
+    // mandava os filtros, então exportava sempre todos os estudos.
+    // Sem page/per_page: com "export" o backend já devolve tudo.
     const params = new URLSearchParams({
-        page: state.page,
-        per_page: state.per_page,
         sort: state.sort,
         direction: state.direction,
-        search: state.globalSearch || "",
+        search: state.search || "",
+        filters: JSON.stringify(state.columnFilters || {}),
         columns: visibleColumns.join(","),
-        export: format,    // ← indica ao backend que é exportação
-        per_page: 999999   // EXPORTA TUDO (desconsidera paginação visual)
+        export: format     // ← indica ao backend que é exportação
     });
 
     const url = `/listar/api/estudos?${params.toString()}`;
@@ -58,8 +60,10 @@ export async function exportData(format) {
     const filename = `atlas_export.${format}`;
 
     // 6️⃣ Baixa arquivo
+    const blobUrl = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.href = window.URL.createObjectURL(blob);
+    link.href = blobUrl;
     link.download = filename;
     link.click();
+    setTimeout(() => window.URL.revokeObjectURL(blobUrl), 1000);
 }
