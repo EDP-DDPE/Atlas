@@ -187,6 +187,87 @@
     color-scheme: light;
 }
 
+
+/* --------------------------------------------------------------------------
+   Temas dos meses de conscientização (claros, com a barra na cor da campanha)
+   -------------------------------------------------------------------------- */
+:root[data-tema="branco"],
+:root[data-tema="azul"],
+:root[data-tema="amarelo"],
+:root[data-tema="vermelho"],
+:root[data-tema="lilas"],
+:root[data-tema="rosa"] {
+    --atlas-surface: #ffffff;
+    --atlas-shadow: 0 1px 2px rgba(20, 20, 40, .06), 0 6px 16px -6px rgba(20, 20, 40, .10);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(20, 20, 40, .28);
+    --atlas-contour: .16;
+    --atlas-on-accent: #ffffff;
+    --atlas-mix: #000;
+    color-scheme: light;
+}
+
+/* Janeiro Branco */
+:root[data-tema="branco"] {
+    --atlas-bg: #f4f6f8; --atlas-surface-2: #f7f8fa; --atlas-surface-3: #e9edf1;
+    --atlas-border: #dce2e8; --atlas-border-strong: #bcc6d0;
+    --atlas-text: #1b2533; --atlas-text-rgb: 27, 37, 51; --atlas-muted: #5b6878;
+    --atlas-chrome: #ffffff; --atlas-chrome-2: #f1f4f7; --atlas-chrome-text: #1b2533;
+    --atlas-accent: #3b5b7a; --atlas-accent-rgb: 59, 91, 122;
+    --atlas-contour: .5;
+    --atlas-overlay: rgba(244, 246, 248, .7);
+}
+/* Abril Azul e Novembro Azul */
+:root[data-tema="azul"] {
+    --atlas-bg: #eaf3fc; --atlas-surface-2: #f3f8fd; --atlas-surface-3: #dde9f6;
+    --atlas-border: #cddcec; --atlas-border-strong: #a9c1db;
+    --atlas-text: #0f2440; --atlas-text-rgb: 15, 36, 64; --atlas-muted: #50637c;
+    --atlas-chrome: #1565c0; --atlas-chrome-2: #1e7bd8; --atlas-chrome-text: #f1f7ff;
+    --atlas-accent: #1769c4; --atlas-accent-rgb: 23, 105, 196;
+    --atlas-overlay: rgba(234, 243, 252, .7);
+}
+/* Maio Amarelo e Setembro Amarelo */
+:root[data-tema="amarelo"] {
+    --atlas-bg: #fbf7e8; --atlas-surface-2: #fdfaef; --atlas-surface-3: #f3ecd2;
+    --atlas-border: #e7dcb6; --atlas-border-strong: #d0c08a;
+    --atlas-text: #2b2410; --atlas-text-rgb: 43, 36, 16; --atlas-muted: #6b5f3f;
+    --atlas-chrome: #f5c518; --atlas-chrome-2: #ffd84d; --atlas-chrome-text: #2b2100;
+    --atlas-accent: #8a6400; --atlas-accent-rgb: 138, 100, 0;
+    --atlas-contour: .3;
+    --atlas-overlay: rgba(251, 247, 232, .7);
+}
+/* Junho Vermelho e Dezembro Vermelho */
+:root[data-tema="vermelho"] {
+    --atlas-bg: #fbf0f0; --atlas-surface-2: #fdf6f6; --atlas-surface-3: #f4e1e2;
+    --atlas-border: #ecd2d4; --atlas-border-strong: #d8acb0;
+    --atlas-text: #2e1216; --atlas-text-rgb: 46, 18, 22; --atlas-muted: #6f4c51;
+    --atlas-chrome: #a61b29; --atlas-chrome-2: #c22736; --atlas-chrome-text: #fff2f3;
+    --atlas-accent: #c0283a; --atlas-accent-rgb: 192, 40, 58;
+    --atlas-overlay: rgba(251, 240, 240, .7);
+}
+/* Agosto Lilás */
+:root[data-tema="lilas"] {
+    --atlas-bg: #f5f1fb; --atlas-surface-2: #f9f6fd; --atlas-surface-3: #ebe3f6;
+    --atlas-border: #ddd2ee; --atlas-border-strong: #bfaedc;
+    --atlas-text: #23173a; --atlas-text-rgb: 35, 23, 58; --atlas-muted: #5e5175;
+    --atlas-chrome: #6a3fa0; --atlas-chrome-2: #8152bd; --atlas-chrome-text: #f7f1ff;
+    --atlas-accent: #7c4dbd; --atlas-accent-rgb: 124, 77, 189;
+    --atlas-overlay: rgba(245, 241, 251, .7);
+}
+/* Outubro Rosa */
+:root[data-tema="rosa"] {
+    --atlas-bg: #fdf0f5; --atlas-surface-2: #fef6f9; --atlas-surface-3: #f7e0ea;
+    --atlas-border: #f0cfdc; --atlas-border-strong: #e0a6bd;
+    --atlas-text: #36121f; --atlas-text-rgb: 54, 18, 31; --atlas-muted: #78505f;
+    --atlas-chrome: #c2185b; --atlas-chrome-2: #d63a78; --atlas-chrome-text: #fff1f6;
+    --atlas-accent: #c8246a; --atlas-accent-rgb: 200, 36, 106;
+    --atlas-overlay: rgba(253, 240, 245, .7);
+}
+
+/* Barras claras (Branco, Amarelo): curvas de nível e bordas escuras */
+:root[data-tema="branco"] .atlas-nav::before,
+:root[data-tema="amarelo"] .atlas-nav::before { filter: invert(1); }
+:root[data-tema="branco"] .atlas-nav { border-bottom-color: var(--atlas-border); }
+
 /* --------------------------------------------------------------------------
    2. Tokens -> variáveis do Bootstrap
    -------------------------------------------------------------------------- */
@@ -985,6 +1066,24 @@ a { text-underline-offset: .18em; }
 .ap-tema-nome .bi-check-circle-fill { color: var(--atlas-accent); visibility: hidden; }
 .ap-tema input:checked + .ap-tema-card .bi-check-circle-fill { visibility: visible; }
 
+.ap-previa.ap-previa-sortido {
+    /* faixas dos temas que o Sortido sorteia */
+    background: linear-gradient(115deg, #eef2f6 0 25%, #0d1626 25% 50%, #1b1d20 50% 75%, #edf3ee 75%);
+}
+.ap-previa.ap-previa-sortido::before {
+    background: linear-gradient(90deg, #072d66 0 25%, #081020 25% 50%, #121315 50% 75%, #0f3d2e 75%);
+}
+.ap-previa.ap-previa-sortido i { display: none; }
+.ap-previa-icone {
+    position: absolute;
+    inset: 12px 0 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 1.25rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+
 /* Cores de destaque */
 .ap-cores { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .ap-cor { position: relative; margin: 0; cursor: pointer; }
@@ -1062,6 +1161,50 @@ a { text-underline-offset: .18em; }
 .ap-status { font-size: .85rem; color: var(--atlas-muted); display: inline-flex; align-items: center; gap: .35rem; }
 .ap-status[data-estado="salvo"] i { color: var(--bs-success); }
 .ap-status[data-estado="erro"] { color: var(--bs-danger); }
+
+/* --------------------------------------------------------------------------
+   Aviso do mês de conscientização
+   -------------------------------------------------------------------------- */
+.campanha-modal .modal-content { overflow: hidden; }
+.campanha-faixa {
+    position: relative;
+    isolation: isolate;
+    padding: 1.6rem 1.6rem 1.3rem;
+    background: var(--camp-cor);
+    color: var(--camp-texto);
+}
+.campanha-faixa::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("../images/contorno-alto.svg") right -120px center / auto 170% no-repeat;
+    opacity: .22;
+}
+.campanha-faixa.campanha-faixa-clara::after { filter: invert(1); opacity: .18; }
+.campanha-faixa .btn-close { position: absolute; top: 1rem; right: 1rem; }
+.campanha-laco { font-size: 2rem; line-height: 1; margin-bottom: .6rem; display: block; }
+.campanha-faixa h2 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    font-stretch: 118%;
+    font-weight: 760;
+    margin: 0 0 .2rem;
+    color: inherit;
+}
+.campanha-faixa p { margin: 0; font-weight: 520; opacity: .92; }
+.campanha-corpo { padding: 1.3rem 1.6rem .4rem; }
+.campanha-corpo p { max-width: 60ch; line-height: 1.55; }
+.campanha-ajuda {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    padding: .75rem .9rem;
+    border-radius: var(--atlas-radius);
+    background: var(--atlas-surface-2);
+    border: 1px solid var(--atlas-border);
+    font-weight: 540;
+}
+.campanha-ajuda i { margin-top: .15rem; color: var(--camp-destaque); }
 
 /* --------------------------------------------------------------------------
    11. Movimento reduzido

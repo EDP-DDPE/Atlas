@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"
-      data-tema="{{ aparencia.tema }}"
+      data-tema="{{ aparencia.tema_efetivo }}"
+      data-tema-escolha="{{ aparencia.escolha }}"
+      data-tema-origem="{{ aparencia.origem }}"
       data-bs-theme="{{ aparencia.bs_theme }}"
       data-fonte="{{ aparencia.fonte }}"
       data-densidade="{{ aparencia.densidade }}"
@@ -23,7 +25,13 @@
                 var l = JSON.parse(localStorage.getItem('atlas.aparencia') || 'null');
                 if (h.getAttribute('data-aparencia-salva') !== '1' && l && l.prefs) {
                     var p = l.prefs;
-                    if (/^[a-z]+$/.test(p.tema)) h.setAttribute('data-tema', p.tema);
+                    // "Sortido" já vem sorteado do servidor, e no mês de campanha vale o tema dela
+                    if (/^[a-z]+$/.test(p.tema) && p.tema !== 'sortido' &&
+                        h.getAttribute('data-tema-origem') !== 'campanha') {
+                        h.setAttribute('data-tema', p.tema);
+                        h.setAttribute('data-tema-escolha', p.tema);
+                        h.setAttribute('data-tema-origem', 'escolha');
+                    }
                     if (/^[a-z]+$/.test(p.fonte)) h.setAttribute('data-fonte', p.fonte);
                     if (/^[a-z]+$/.test(p.densidade)) h.setAttribute('data-densidade', p.densidade);
                     if (/^#[0-9a-f]{6}$/i.test(p.destaque || '')) h.setAttribute('data-destaque', p.destaque);
@@ -66,11 +74,11 @@
 </head>
 <body>
         {% set bp = request.blueprint %}
-        <nav class="navbar navbar-expand-lg atlas-nav" data-bs-theme="dark" aria-label="Menu principal">
+        <nav class="navbar navbar-expand-lg atlas-nav" data-bs-theme="{{ 'light' if aparencia.barra_clara else 'dark' }}" aria-label="Menu principal">
             <div class="container-fluid">
                 <!-- Logo / Home -->
                 <a class="navbar-brand atlas-brand" href="{{ url_for('main.home') }}">
-                    <img src="{{ url_for('main.static', filename='images/atlas_icon_v3_white.png') }}" alt="">
+                    <img src="{{ url_for('main.static', filename='images/atlas_icon_v3_planet.png') }}" alt="">
                     Atlas
                 </a>
 
@@ -249,6 +257,10 @@
     </footer>
 
     {% include '_painel_aparencia.html' %}
+
+    {% if session.user and aparencia.aviso_campanha and request.endpoint == 'main.home' %}
+        {% include '_aviso_campanha.html' %}
+    {% endif %}
 
     <!-- JavaScript -->
     <!-- jQuery -->

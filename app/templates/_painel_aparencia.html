@@ -15,10 +15,10 @@
                 <label class="ap-tema" title="{{ t.descricao }}">
                     <input type="radio" name="ap-tema" value="{{ t.id }}" {% if t.id == aparencia.tema %}checked{% endif %}>
                     <span class="ap-tema-card">
-                        <span class="ap-previa{% if t.id == 'auto' %} ap-previa-auto{% endif %}"
+                        <span class="ap-previa{% if t.id == 'auto' %} ap-previa-auto{% elif t.id == 'sortido' %} ap-previa-sortido{% endif %}"
                               style="--p-fundo:{{ t.previa.fundo }};--p-superficie:{{ t.previa.superficie }};--p-barra:{{ t.previa.barra }};--p-destaque:{{ t.previa.destaque }};{% if t.previa.fundo2 %}--p-fundo2:{{ t.previa.fundo2 }};{% endif %}color:{{ '#e3eaf4' if t.escuro else '#0e1e33' }}"
-                              aria-hidden="true"><i></i></span>
-                        <span class="ap-tema-nome">{{ t.nome }} <i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>
+                              aria-hidden="true"><i></i>{% if t.id == 'sortido' %}<b class="bi bi-shuffle ap-previa-icone"></b>{% endif %}</span>
+                        <span class="ap-tema-nome">{% if t.campanha %}<span><i class="fa-solid fa-ribbon me-1" style="color:{{ t.previa.barra if not t.barra_clara else t.previa.destaque }}" aria-hidden="true"></i>{{ t.nome }}</span>{% else %}{{ t.nome }}{% endif %} <i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>
                     </span>
                 </label>
                 {% endfor %}
@@ -85,5 +85,10 @@
     'temas': aparencia.temas,
     'logado': session.get('user') is not none,
     'url': url_for('preferencias.salvar'),
-    'padrao': aparencia.padrao
+    'padrao': aparencia.padrao,
+    'sortido': aparencia.sortido,
+    'escuros': aparencia.temas_escuros,
+    'barrasClaras': aparencia.barras_claras,
+    'campanha': aparencia.campanha and {'tema': aparencia.campanha.tema, 'nome': aparencia.campanha.nome},
+    'urlCampanha': url_for('preferencias.ocultar_campanha')
 }|tojson }}</script>

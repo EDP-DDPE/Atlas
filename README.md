@@ -462,9 +462,11 @@ pytest
 
 Cada usuário escolhe como quer ver o Atlas no painel **Aparência** (ícone de meio círculo na barra superior, no menu do usuário ou no rodapé):
 
-- **Tema:** Automático (segue o modo claro/escuro do Windows), Claro, Noturno, Grafite, Renovável e Alto contraste.
+- **Tema:** Sortido (padrão: um tema diferente a cada página), Automático (segue o modo claro/escuro do Windows), Claro, Noturno, Grafite, Renovável e Alto contraste.
 - **Cor de destaque:** a cor do tema, seis sugestões ou qualquer outra cor.
 - **Tamanho do texto** e **densidade** (a compacta mostra mais linhas nas tabelas).
+
+**Meses de conscientização:** em Janeiro Branco, Abril Azul, Maio Amarelo, Junho Vermelho, Agosto Lilás, Setembro Amarelo, Outubro Rosa, Novembro Azul e Dezembro Vermelho o Atlas usa as cores da campanha para todos, até o usuário trocar de tema durante o mês. Na página inicial abre um aviso sobre a causa, com "Não abrir novamente" por usuário. Textos e meses ficam em `CAMPANHAS`, em `app/preferencias/routes.py`.
 
 A escolha é salva por matrícula no servidor, em `data/aparencia_prefs.json` (não versionado, como `novidades_prefs.json`), e vale em qualquer computador. O navegador guarda uma cópia para a tela de login abrir no mesmo tema.
 

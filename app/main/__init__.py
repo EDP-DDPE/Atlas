@@ -34,6 +34,7 @@ ENDPOINTS_SO_SESSAO = {
     'preferencias.obter',      # aparência: vale também para quem não tem cadastro
     'preferencias.salvar',
     'preferencias.restaurar',
+    'preferencias.ocultar_campanha',
 }
 
 
