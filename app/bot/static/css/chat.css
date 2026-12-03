@@ -13,9 +13,8 @@
 
 
         body {
-            background: #ffffff; /* <-- FUNDO BRANCO */
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            color: #000; /* texto preto */
+            background: var(--atlas-bg); /* fundo do tema */
+            color: var(--atlas-text);
             height: 100vh;
             overflow: hidden;
         }
@@ -33,9 +32,9 @@
         /* Histórico de Conversas */
         .sidebar {
             width: 300px;
-            background: #ffffff; /* rgba(17, 34, 64, 0.8);*/
+            background: var(--atlas-surface); /* rgba(17, 34, 64, 0.8);*/
             backdrop-filter: blur(10px);
-            color: black;
+            color: var(--atlas-text);
             border-radius: 16px;
             padding: 20px;
             display: flex;
@@ -54,15 +53,15 @@
 
         .sidebar-header h2 {
             font-size: 18px;
-            color: #4a90e2;
+            color: var(--atlas-accent);
         }
 
         .new-chat-btn {
-            background: #ffffff; /*linear-gradient(135deg, #4a90e2 0%, #357abd 100%);*/
+            background: var(--atlas-surface); /*linear-gradient(135deg, #4a90e2 0%, #357abd 100%);*/
             border: none;
             padding: 8px 16px;
             border-radius: 8px;
-            color: black;
+            color: var(--atlas-text);
             cursor: pointer;
             font-size: 14px;
             transition: all 0.3s;
@@ -82,7 +81,7 @@
         }
 
         .chat-history-item {
-            background: white; /* rgba(35, 53, 84, 0.6); */
+            background: var(--atlas-surface); /* rgba(35, 53, 84, 0.6); */
             padding: 5px;
             border-radius: 8px;
             cursor: pointer;
@@ -91,15 +90,15 @@
         }
 
         .chat-history-item:hover {
-            background: white; /* rgba(74, 144, 226, 0.2); */
-            border-color: #4a90e2;
+            background: var(--atlas-surface); /* rgba(74, 144, 226, 0.2); */
+            border-color: var(--atlas-accent);
             padding-left: 5px;
 
         }
 
         .chat-history-item.active {
             background: rgba(74, 144, 226, 0.3);
-            border-color: #4a90e2;
+            border-color: var(--atlas-accent);
         }
 
         .chat-title {
@@ -113,15 +112,15 @@
 
         .chat-date {
             font-size: 12px;
-            color: #8899aa;
+            color: var(--atlas-muted);
         }
 
         /* Área do Chat */
         .chat-container {
             flex: 1;
-            background: white; /*rgba(17, 34, 64, 0.8); */
+            background: var(--atlas-surface); /*rgba(17, 34, 64, 0.8); */
             backdrop-filter: blur(10px);
-            color: black;
+            color: var(--atlas-text);
             border-radius: 16px;
             overflow: hidden;
             display: flex;
@@ -130,8 +129,8 @@
         }
 
         .chat-header {
-            background: white; /* linear-gradient(135deg, #1a365d 0%, #2d5a8f 100%); */
-            color:black;
+            background: var(--atlas-surface); /* linear-gradient(135deg, #1a365d 0%, #2d5a8f 100%); */
+            color: var(--atlas-text);
             padding: 20px;
             text-align: center;
             font-size: 24px;
@@ -172,14 +171,14 @@
         }
 
         .user {
-            background: #f0f1f2;
+            background: var(--atlas-surface-2);
             align-self: flex-end;
             border-bottom-right-radius: 4px;
             box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
         }
 
         .bot {
-            background: white;
+            background: var(--atlas-surface);
             align-self: flex-start;
             border-bottom-left-radius: 4px;
             border: 1px solid rgba(74, 144, 226, 0.2);
@@ -202,7 +201,7 @@
         .dot {
             width: 8px;
             height: 8px;
-            background: #4a90e2;
+            background: var(--atlas-accent);
             border-radius: 50%;
             animation: typing 1.4s infinite;
         }
@@ -229,7 +228,7 @@
         .chat-input-area {
             display: flex;
             padding: 20px;
-            background: white; /* rgba(27, 40, 56, 0.8); */
+            background: var(--atlas-surface); /* rgba(27, 40, 56, 0.8); */
             gap: 12px;
             border-top: 1px solid rgba(74, 144, 226, 0.2);
         }
@@ -239,26 +238,26 @@
             padding: 14px 18px;
             border-radius: 12px;
             border: 1px solid rgba(74, 144, 226, 0.3);
-            background: rgba(17, 34, 64, 0.6);
-            color: white;
+            background: var(--atlas-surface-2);
+            color: var(--atlas-text);
             font-size: 15px;
             transition: all 0.3s;
         }
 
         .chat-input:focus {
             outline: none;
-            border-color: #4a90e2;
+            border-color: var(--atlas-accent);
             box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
         }
 
         .chat-input::placeholder {
-            color: #6b7c93;
+            color: var(--atlas-muted);
         }
 
         .send-btn {
             padding: 14px 24px;
-            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
-            color: white;
+            background: var(--atlas-accent);
+            color: var(--atlas-on-accent);
             border: none;
             border-radius: 12px;
             cursor: pointer;
@@ -334,7 +333,7 @@
             align-items: center;
             justify-content: center;
             height: 100%;
-            color: #6b7c93;
+            color: var(--atlas-muted);
             text-align: center;
             gap: 12px;
         }
@@ -362,13 +361,13 @@
             padding: 6px;
             border-radius: 6px;
             cursor: pointer;
-            color: black;
+            color: var(--atlas-text);
             font-size: 14px;
             transition: 0.2s;
         }
 
         .rename-btn:hover {
-            background: #4a90e2;
+            background: var(--atlas-accent);
         }
 
         .delete-btn:hover {
@@ -430,7 +429,7 @@
         .download-csv {
             margin-top: 12px;
             padding: 6px 12px;
-            background: #2563eb;
+            background: var(--atlas-accent);
             border: none;
             border-radius: 6px;
             color: white;
@@ -440,7 +439,7 @@
         }
 
         .download-csv:hover {
-            background: #1d4ed8;
+            background: var(--atlas-accent-hover);
         }
 
         .atlas-chart {
@@ -497,7 +496,7 @@
         }
 
         .chat-input-area {
-            background: #fff;
+            background: var(--atlas-surface);
             padding: 12px 20px; /* MENOR */
             border-top: 1px solid #e6e6e6;
         }
@@ -506,7 +505,7 @@
              width: 100%;
             max-width: 900px;
             margin: 0 auto;
-            background: #ffffff;
+            background: var(--atlas-surface);
             border: 1px solid #d8d8df;
             border-radius: 18px;     /* MENOR E MAIS OVALADO */
             padding: 6px 12px;       /* REDUZ ALTURA */
@@ -527,12 +526,12 @@
             padding: 4px 0 2px 0; /* menor */
             height: 20px;             /* reduz altura base */
             max-height: 140px;        /* reduz altura máxima */
-            color: #333;
+            color: var(--atlas-text);
             overflow-y: hidden;
         }
 
         .chat-input::placeholder {
-            color: #999;
+            color: var(--atlas-muted);
             line-height: 20px;    /* igual ao texto */
             padding-top: 0;
         }
@@ -543,7 +542,7 @@
             cursor: pointer;
             padding: 4px;            /* menor */
             border-radius: 6px;      /* menor */
-            color: #666;
+            color: var(--atlas-muted);
             transition: 0.2s;
         }
 

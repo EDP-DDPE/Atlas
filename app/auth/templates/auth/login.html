@@ -10,10 +10,13 @@
     justify-content: center;
   }
   .login-card {
-    background: #fff;
+    position: relative;
+    z-index: 2;
+    background: var(--atlas-surface);
     padding: 2rem;
     border-radius: 14px;
-    box-shadow: 0 4px 20px rgba(0,0,0,.08);
+    border: 1px solid var(--atlas-border);
+    box-shadow: var(--atlas-shadow-lg);
     max-width: 420px;
     width: 100%;
     text-align: center;
@@ -24,21 +27,9 @@
   }
   .login-card p {
     margin-bottom: 1.5rem;
-    color: #6b7280;
+    color: var(--atlas-muted);
   }
-  .login-btn {
-    display: inline-block;
-    padding: 0.8rem 1.2rem;
-    background-color: #2563eb;
-    color: white;
-    font-weight: 600;
-    border-radius: 8px;
-    text-decoration: none;
-    transition: background 0.2s ease;
-  }
-  .login-btn:hover {
-    background-color: #1e40af;
-  }
+  .login-btn { padding-inline: 1.4rem; }
 </style>
 
 <div class="login-page">
@@ -50,7 +41,7 @@
   <div class="login-card">
     <h1>Bem-vindo</h1>
     <p>Use sua conta corporativa para acessar o sistema.</p>
-    <a href="{{ url_for('auth.login') }}" class="login-btn">
+    <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-lg login-btn">
       Entrar com Microsoft
     </a>
   </div>

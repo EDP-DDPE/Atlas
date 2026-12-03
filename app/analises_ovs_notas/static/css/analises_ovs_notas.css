@@ -1,14 +1,14 @@
 .table-container {
     position: relative;
     overflow-x: auto;
-    border: 1px solid #dee2e6;
+    border: 1px solid var(--atlas-border);
     border-radius: 0.375rem;
 }
 
 .table-header-controls {
-    background: #f8f9fa;
+    background: var(--atlas-surface-2);
     padding: 15px;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--atlas-border);
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -23,8 +23,8 @@
     position: absolute;
     top: 100%;
     right: 0;
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
     border-radius: 4px;
     padding: 10px;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
@@ -36,19 +36,19 @@
 }
 
 .filter-row {
-    background: #f8f9fa;
+    background: var(--atlas-surface-2);
 }
 
 .filter-row th {
     padding: 8px !important;
-    border-top: 1px solid #dee2e6;
+    border-top: 1px solid var(--atlas-border);
 }
 
 .filter-input {
     width: 100%;
     font-size: 0.875rem;
     padding: 4px 6px;
-    border: 1px solid #ced4da;
+    border: 1px solid var(--atlas-border);
     border-radius: 0.25rem;
 }
 
@@ -62,13 +62,13 @@
 
 .sort-icon {
     cursor: pointer;
-    color: #6c757d;
+    color: var(--atlas-muted);
 }
 
 .sort-icon:hover,
 .sort-icon.fa-sort-up,
 .sort-icon.fa-sort-down {
-    color: #0d6efd;
+    color: var(--atlas-accent);
 }
 
 .resizable-header {
@@ -88,7 +88,7 @@
 }
 
 .resize-handle:hover {
-    border-right: 2px solid #007bff;
+    border-right: 2px solid var(--atlas-accent);
 }
 
 .table-actions {
@@ -100,7 +100,7 @@
 
 .pagination-info {
     font-size: 0.875rem;
-    color: #6c757d;
+    color: var(--atlas-muted);
 }
 
 .table-responsive-custom {
@@ -128,8 +128,8 @@
     position: absolute;
     top: 100%;
     right: 0;
-    background: white;
-    border: 1px solid #ddd;
+    background: var(--atlas-surface);
+    border: 1px solid var(--atlas-border);
     border-radius: 4px;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
     z-index: 2000;
@@ -141,11 +141,11 @@
     display: block;
     padding: 8px 12px;
     text-decoration: none;
-    color: #495057;
+    color: var(--atlas-muted);
 }
 
 .export-menu a:hover {
-    background: #f8f9fa;
+    background: var(--atlas-surface-2);
 }
 
 @media (max-width: 768px) {
@@ -182,19 +182,19 @@
   }
 
   #statusModal .table thead th {
-    border-bottom: 2px solid #dee2e6;
+    border-bottom: 2px solid var(--atlas-border);
     font-weight: 600;
     font-size: 0.9rem;
   }
 
   #statusModal .form-select:focus,
   #statusModal .form-control:focus {
-    border-color: #0d6efd;
+    border-color: var(--atlas-accent);
     box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
   }
 
   #statusModal .table tbody tr:hover {
-    background-color: #f8f9fa;
+    background-color: var(--atlas-surface-2);
   }
 
   #statusModal .btn {

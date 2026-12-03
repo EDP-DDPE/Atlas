@@ -1,84 +1,73 @@
 <!-- templates/home.html -->
 {% extends "base.html" %}
 {% block titulo %}Página Inicial{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('main.static', filename='css/style.css') }}">
+{% endblock %}
+
 {% block content %}
 
-<link rel="stylesheet" href="{{ url_for('main.static', filename='css/style.css') }}">
-
-<img src="{{ url_for('main.static', filename='images/atlas_icon_v3_white.png') }}"
-     class="watermark"
-     alt="Atlas Logo">
-
-<div class="fundo-index" style="background-image: url('{{ url_for('main.bginfo_latest') }}');">
-    <div class="card h-20 w-100">
-        <h1 class="text-center mb-4">{{msg}}</h1>
-        <h1 class="text-center mb-4">Bem-vindo ao Atlas!</h1>
+<section class="home-hero" style="--home-bg: url('{{ url_for('main.bginfo_latest') }}');">
+    <div class="home-hero-texto">
+        <h1>{{ msg }}</h1>
+        <p>Bem-vindo ao Atlas.</p>
     </div>
+</section>
 
-    {% if not session.user %}
-    <div class="row justify-content-center">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-body text-center">
-                    <h3 class="card-title">Bem-vindo!</h3>
-                    <p class="card-text">Faça login com sua conta Microsoft para acessar a aplicação.</p>
-                    <div class="d-grid gap-2">
-                        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
-                            Entrar com Microsoft
-                        </a>
-                        <a href="{{ url_for('auth.fresh_login') }}" class="btn btn-outline-secondary btn-sm">
-                            Novo Login (Limpo)
-                        </a>
-                        <a href="{{ url_for('auth.clear_session') }}" class="btn btn-outline-warning btn-sm">
-                            Limpar Sessão
-                        </a>
-                    </div>
+{% if not session.user %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body text-center">
+                <h3 class="card-title">Bem-vindo!</h3>
+                <p class="card-text">Faça login com sua conta Microsoft para acessar a aplicação.</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('auth.login') }}" class="btn btn-primary">
+                        Entrar com Microsoft
+                    </a>
+                    <a href="{{ url_for('auth.fresh_login') }}" class="btn btn-outline-secondary btn-sm">
+                        Novo Login (Limpo)
+                    </a>
+                    <a href="{{ url_for('auth.clear_session') }}" class="btn btn-outline-warning btn-sm">
+                        Limpar Sessão
+                    </a>
                 </div>
             </div>
         </div>
     </div>
-
+</div>
 {% endif %}
 
-    <div class="row justify-content-center g-4 mt-4">
+<div class="home-atalhos">
+    <a class="home-atalho" href="{{ url_for('cadastro.cadastro_estudo') }}">
+        <span class="home-atalho-icone"><i class="fas fa-plus"></i></span>
+        <span class="home-atalho-texto">
+            <strong>Novo estudo</strong>
+            <span>Cadastre um novo documento.</span>
+        </span>
+        <i class="bi bi-arrow-right-short home-atalho-seta" aria-hidden="true"></i>
+    </a>
 
-            <div class="col-md-4 mb-3">
-                <div class="card h-100">
-                    <div class="card-body text-center">
-                        <i class="fas fa-plus fa-3x text-primary mb-3"></i>
-                        <h5 class="card-title">Novo Estudo</h5>
-                        <p class="card-text">Adicione um novo documento</p>
-                        <a href="{{ url_for('cadastro.cadastro_estudo') }}" class="btn btn-primary">Cadastrar</a>
-                    </div>
-                </div>
-            </div>
+    <a class="home-atalho" href="{{ url_for('listar.listar') }}">
+        <span class="home-atalho-icone"><i class="fas fa-list"></i></span>
+        <span class="home-atalho-texto">
+            <strong>Listar documentos</strong>
+            <span>Veja todos os documentos cadastrados no sistema.</span>
+        </span>
+        <i class="bi bi-arrow-right-short home-atalho-seta" aria-hidden="true"></i>
+    </a>
 
-            <div class="col-md-4 mb-3">
-                <div class="card h-100">
-                    <div class="card-body text-center">
-                        <i class="fas fa-list fa-3x text-info mb-3"></i>
-                        <h5 class="card-title">Listar Documentos</h5>
-                        <p class="card-text">Visualize todos os documentos cadastrados no sistema</p>
-                        <a href="{{url_for('listar.listar')}}" class="btn btn-info">Listar</a>
-                    </div>
-                </div>
-            </div>
-
-            {% if usuario.aprovar or usuario.admin %}
-
-                <div class="col-md-4 mb-3">
-                    <div class="card h-100">
-                        <div class="card-body text-center">
-                            <i class="fas fa-bar-chart fa-3x text-success mb-3"></i>
-                            <h5 class="card-title">Gestão</h5>
-                            <p class="card-text">Dashboard e Estudos que necessitam de aprovação do Gestor</p>
-                            <a href="{{url_for('gestao.gestao_aprovacao')}}" class="btn btn-success">Gerenciar</a>
-                        </div>
-                    </div>
-                </div>
-
-            {% endif %}
-    </div>
+    {% if usuario.aprovar or usuario.admin %}
+    <a class="home-atalho" href="{{ url_for('gestao.gestao_aprovacao') }}">
+        <span class="home-atalho-icone"><i class="fas fa-chart-bar"></i></span>
+        <span class="home-atalho-texto">
+            <strong>Gestão</strong>
+            <span>Painel e estudos que aguardam aprovação do gestor.</span>
+        </span>
+        <i class="bi bi-arrow-right-short home-atalho-seta" aria-hidden="true"></i>
+    </a>
+    {% endif %}
 </div>
 
 <script>
@@ -92,7 +81,7 @@ setInterval(() => {
                 location.reload();
             }
         });
-}, 60000); // verifica a cada 30s
+}, 60000); // verifica a cada 60s
 </script>
 
 {% endblock %}

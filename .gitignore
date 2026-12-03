@@ -26,6 +26,7 @@ logs/
 
 # Preferencias de novidades (geradas em runtime)
 data/novidades_prefs.json
+data/aparencia_prefs.json
 
 # Dados gerados em runtime / dados de usuários
 uploads/
