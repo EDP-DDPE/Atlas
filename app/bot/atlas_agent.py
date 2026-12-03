@@ -691,6 +691,23 @@ Leia o documento e preencha o schema. Regras:
   pessoa, sem preâmbulo e sem repetir os campos já estruturados."""
 
 
+SYS_PLANNER = """Você abre estudos de acesso à rede da EDP a partir de tarefas \
+do Microsoft Planner do Planejamento da Expansão.
+
+Você recebe o título, a descrição e o checklist da tarefa, seguidos do texto \
+dos anexos (formulários DDPE, cartas, e-mails, memoriais). Preencha o schema. Regras:
+- Use apenas o que está escrito. Nunca invente valores.
+- Campo ausente: string vazia, ou 0 para numéricos.
+- protocolo: número da Nota SAP, da OV ou do protocolo do processo. Costuma
+  estar no título da tarefa. Só dígitos.
+- nome_projeto: nome do empreendimento ou do cliente; se não houver, use o
+  título da tarefa.
+- Se os anexos divergirem da tarefa, prefira o formulário DDPE mais recente e
+  registre a divergência em observacao.
+- Nos resumos, escreva em português técnico do setor elétrico, na terceira
+  pessoa, sem preâmbulo e sem repetir os campos já estruturados."""
+
+
 # =====================================================================
 # PARSING DE JSON — robusto
 # =====================================================================
@@ -959,6 +976,17 @@ aderente a este JSON Schema (respeite a ORDEM das chaves):
         return self._pos_processar_ddpe(d)
 
     parse_pdf = parse_ddpe      # alias de compatibilidade
+
+    def parse_planner(self, texto, tipo_viab=None):
+        """Extrai os dados do estudo de uma tarefa do Planner (título,
+        descrição e texto dos anexos). tipo_viab vem do plano de origem e
+        prevalece sobre o que o modelo deduzir."""
+        messages = [{"role": "user", "content": texto}]
+        d = self._chat_json("ddpe", SYS_PLANNER, messages, DDPE_SCHEMA, "planner")
+        d = self._pos_processar_ddpe(d)
+        if tipo_viab:
+            d["tipo_viab"] = _coagir_enum(tipo_viab, TIPO_VIAB, tipo_viab)
+        return d
 
     @staticmethod
     def _pos_processar_ddpe(d):

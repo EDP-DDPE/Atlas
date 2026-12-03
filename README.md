@@ -116,6 +116,40 @@ SECRET_KEY=sua-chave-secreta-aqui
 FLASK_DEBUG=false
 ```
 
+### Importação de estudos dos Planners
+
+O Atlas lê os Planners **Orçamento Estimado** (bucket *Notas em Aberto*) e
+**Orçamento de Conexão** (bucket *2ª Etapa - Planejamento da Expansão*), baixa
+e deszipa os anexos de cada tarefa, usa a IA (mesmo gateway do cadastro por IA,
+`LLM_URL`/`LLM_TOKEN`) para extrair os dados e cria o estudo com os anexos.
+Tela: **Estudos > Importações do Planner** (botão *Sincronizar agora*).
+
+- Uma tarefa nunca gera dois estudos: o id da tarefa fica em
+  `atlas.planner_importacoes` (ela mantém o id quando muda de bucket e volta).
+  Se já existir estudo do mesmo tipo com o mesmo protocolo (Nota/OV), a tarefa
+  só é ligada a ele.
+- Faltando dado obrigatório (município, classificação, tensão), a tarefa fica
+  *Aguardando revisão*: **Revisar** abre o cadastro pré-preenchido com os anexos.
+- Rodar antes `sql_files/create_planner_importacoes.sql`.
+
+**Azure (App Registration, precisa de admin do tenant):** permissões de
+**aplicativo** `Tasks.Read.All` e `Files.Read.All` (ou `Sites.Read.All`), com
+consentimento do administrador. `Group.Read.All` só se o plano for achado pelo
+nome dentro do grupo, em vez do id do plano.
+
+```env
+# id do plano (na URL do Planner: .../plan/<id>) ou o grupo do M365 + nome
+PLANNER_ESTIMADO_PLAN_ID=
+PLANNER_CONEXAO_PLAN_ID=
+# PLANNER_GROUP_ID=            # alternativa aos PLAN_ID (procura pelo nome)
+# PLANNER_ESTIMADO_BUCKET=Notas em Aberto
+# PLANNER_CONEXAO_BUCKET=2ª Etapa - Planejamento da Expansão
+PLANNER_MATRICULA_IMPORTACAO=  # criador dos estudos na execução agendada
+PLANNER_SYNC_INTERVALO_MIN=30  # 0 desliga o agendamento (fica só o botão)
+# PLANNER_CLIENT_ID / PLANNER_CLIENT_SECRET / PLANNER_TENANT_ID: outro App
+# Registration (padrão: CLIENT_ID / CLIENT_SECRET / TENANT_ID do login)
+```
+
 ### Configurações Avançadas
 
 ```env

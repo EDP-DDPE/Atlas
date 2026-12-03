@@ -441,6 +441,45 @@ class Anexo(db.Model):
     alternativas = db.relationship('Alternativa', back_populates='img_anexo', lazy='select')
 
 
+class PlannerImportacao(db.Model):
+    """Uma tarefa do Planner já vista pela importação automática.
+
+    É a garantia contra duplicidade: um processo pode sair do bucket e voltar
+    depois, mas a tarefa mantém o mesmo id no Planner, e id_tarefa_planner é
+    único. A linha é gravada ANTES de criar o estudo (status 'processando'),
+    então duas execuções simultâneas não importam a mesma tarefa.
+    """
+    __tablename__ = 'planner_importacoes'
+    __table_args__ = {'schema': 'atlas'}
+
+    # criado     : estudo criado pela importação
+    # vinculado  : já existia estudo com o mesmo protocolo; só ligamos os dois
+    # pendente   : faltou dado obrigatório; aguardando revisão no cadastro
+    # erro       : falhou (Graph, IA...); é tentado de novo até MAX_TENTATIVAS
+    # ignorado   : descartado por um usuário
+    # processando: em andamento (ou execução interrompida, retomada depois)
+    STATUS = ('criado', 'vinculado', 'pendente', 'erro', 'ignorado', 'processando')
+
+    id_importacao = db.Column(db.BigInteger, primary_key=True)
+    id_tarefa_planner = db.Column(db.String(100), nullable=False, unique=True)
+    id_plano = db.Column(db.String(100), nullable=False)
+    tipo_viab = db.Column(db.String(100), nullable=False)
+    bucket = db.Column(db.String(255))
+    titulo = db.Column(db.String(500))
+    protocolo = db.Column(db.BigInteger, index=True)
+    status = db.Column(db.String(20), nullable=False, default='processando', index=True)
+    mensagem = db.Column(db.Text)
+    dados_ia = db.Column(db.Text)
+    pasta_anexos = db.Column(db.String(500))
+    tentativas = db.Column(db.Integer, nullable=False, default=0)
+    id_estudo = db.Column(db.BigInteger, db.ForeignKey('atlas.estudos.id_estudo', ondelete='SET NULL'),
+                          nullable=True)
+    data_importacao = db.Column(db.DateTime, nullable=False, default=agora_sp)
+    data_atualizacao = db.Column(db.DateTime, nullable=False, default=agora_sp, onupdate=agora_sp)
+
+    estudo = db.relationship('Estudo', lazy='select')
+
+
 class Socio(db.Model):
     __tablename__ = 'socios'
     __table_args__ = {'schema': 'atlas'}

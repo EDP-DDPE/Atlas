@@ -1,4 +1,4 @@
-from app.main import create_app, aquecer_circuitos
+from app.main import create_app, aquecer_circuitos, iniciar_agendador_planner
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import logging
@@ -49,6 +49,9 @@ app.config.update(
 
 # Em produção não há reloader: pré-aquece aqui o índice de circuitos.
 aquecer_circuitos()
+
+# Importação periódica dos Planners de orçamento (PLANNER_SYNC_INTERVALO_MIN).
+iniciar_agendador_planner(app)
 
 if __name__ == "__main__":
     app.run()

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block titulo %}Importações do Planner{% endblock %}
+{% block content %}
+{% set rotulos = {
+    'criado': ('Estudo criado', 'success'),
+    'vinculado': ('Já tinha estudo', 'info'),
+    'pendente': ('Aguardando revisão', 'warning'),
+    'erro': ('Erro', 'danger'),
+    'ignorado': ('Ignorada', 'secondary'),
+    'processando': ('Processando', 'primary'),
+} %}
+<div class="container-fluid mt-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h4 class="mb-0">Importações do Planner</h4>
+            <small class="text-muted">
+                {% if planos %}
+                    {% for p in planos %}{{ p.nome }} → bucket "{{ p.bucket }}"{% if not loop.last %} · {% endif %}{% endfor %}
+                {% else %}
+                    Nenhum Planner configurado no servidor.
+                {% endif %}
+            </small>
+        </div>
+        {% if user and (user.criar or user.admin) %}
+        <button id="btnSincronizar" class="btn btn-success btn-sm" {% if not planos %}disabled{% endif %}>
+            <i class="fas fa-sync-alt"></i> Sincronizar agora
+        </button>
+        {% endif %}
+    </div>
+
+    <div id="avisoAndamento" class="alert alert-info py-2 d-none">
+        <i class="fas fa-spinner fa-spin me-2"></i>Sincronização em andamento. Cada tarefa é lida pela IA e pode levar um minuto.
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
+        <div class="input-group input-group-sm" style="max-width: 320px;">
+            <span class="input-group-text"><i class="fas fa-search"></i></span>
+            <input type="text" id="busca" class="form-control" placeholder="Buscar tarefa, protocolo, estudo...">
+        </div>
+        <select id="filtroStatus" class="form-select form-select-sm" style="max-width: 220px;">
+            <option value="">Todas ({{ registros|length }})</option>
+            {% for chave, (rotulo, _) in rotulos.items() %}
+                {% if contagem.get(chave) %}
+                <option value="{{ chave }}" {% if chave == 'pendente' %}selected{% endif %}>{{ rotulo }} ({{ contagem[chave] }})</option>
+                {% endif %}
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle" id="tabela">
+            <thead>
+                <tr>
+                    <th>Planner</th>
+                    <th>Tarefa</th>
+                    <th>Protocolo</th>
+                    <th>Situação</th>
+                    <th>Estudo</th>
+                    <th>Atualizado</th>
+                    <th class="text-end">Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for r in registros %}
+                {% set rotulo, cor = rotulos.get(r.status, (r.status, 'secondary')) %}
+                <tr data-status="{{ r.status }}">
+                    <td class="text-nowrap">{{ r.tipo_viab }}<br><small class="text-muted">{{ r.bucket or '' }}</small></td>
+                    <td>{{ r.titulo }}
+                        {% if r.mensagem %}<br><small class="text-muted">{{ r.mensagem }}</small>{% endif %}
+                    </td>
+                    <td>{{ r.protocolo or '' }}</td>
+                    <td><span class="badge text-bg-{{ cor }}">{{ rotulo }}</span>
+                        {% if r.status == 'erro' %}<br><small class="text-muted">tentativa {{ r.tentativas }} de {{ max_tentativas }}</small>{% endif %}
+                    </td>
+                    <td>
+                        {% if r.estudo %}
+                            <a href="{{ url_for('alternativa.listar', id_estudo=r.id_estudo) }}">{{ r.estudo.num_doc }}</a>
+                        {% endif %}
+                    </td>
+                    <td class="text-nowrap"><small>{{ r.data_atualizacao.strftime('%d/%m/%Y %H:%M') if r.data_atualizacao else '' }}</small></td>
+                    <td class="text-end text-nowrap">
+                        {% if user and (user.criar or user.admin) %}
+                            {% if r.status == 'pendente' %}
+                            <button class="btn btn-primary btn-sm" data-acao="revisar" data-id="{{ r.id_importacao }}" title="Abrir o cadastro pré-preenchido">
+                                <i class="fas fa-pen"></i> Revisar
+                            </button>
+                            {% endif %}
+                            {% if r.status in ('pendente', 'erro') %}
+                            <button class="btn btn-outline-secondary btn-sm" data-acao="reprocessar" data-id="{{ r.id_importacao }}" title="Ler a tarefa de novo">
+                                <i class="fas fa-redo"></i>
+                            </button>
+                            <button class="btn btn-outline-danger btn-sm" data-acao="ignorar" data-id="{{ r.id_importacao }}" title="Não importar esta tarefa">
+                                <i class="fas fa-ban"></i>
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr><td colspan="7" class="text-center text-muted py-4">Nenhuma tarefa importada ainda.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const busca = document.getElementById('busca');
+    const filtro = document.getElementById('filtroStatus');
+    const linhas = Array.from(document.querySelectorAll('#tabela tbody tr[data-status]'));
+
+    function filtrar() {
+        const termo = (busca.value || '').toLowerCase();
+        const status = filtro.value;
+        linhas.forEach(tr => {
+            const ok = (!status || tr.dataset.status === status)
+                && (!termo || tr.textContent.toLowerCase().includes(termo));
+            tr.classList.toggle('d-none', !ok);
+        });
+    }
+    busca.addEventListener('input', filtrar);
+    filtro.addEventListener('change', filtrar);
+    filtrar();
+
+    function avisar(msg, tipo) {
+        if (window.showToast) showToast(msg, tipo, 5000); else alert(msg);
+    }
+
+    async function post(url) {
+        const r = await fetch(url, {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}});
+        let d = {};
+        try { d = await r.json(); } catch (e) {}
+        return {ok: r.ok && d.success !== false, d};
+    }
+
+    // Acompanha a sincronização e recarrega a lista quando ela termina.
+    const aviso = document.getElementById('avisoAndamento');
+    let estavaRodando = false;
+    async function acompanhar() {
+        try {
+            const r = await fetch("{{ url_for('planner.status') }}", {headers: {'X-Requested-With': 'XMLHttpRequest'}});
+            const d = await r.json();
+            aviso.classList.toggle('d-none', !d.em_andamento);
+            if (estavaRodando && !d.em_andamento) { location.reload(); return; }
+            estavaRodando = d.em_andamento;
+        } catch (e) {}
+        setTimeout(acompanhar, estavaRodando ? 5000 : 30000);
+    }
+    acompanhar();
+
+    const btn = document.getElementById('btnSincronizar');
+    if (btn) btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        const {ok, d} = await post("{{ url_for('planner.sincronizar') }}");
+        avisar(d.message || (ok ? 'Sincronização iniciada.' : 'Não foi possível sincronizar.'), ok ? 'success' : 'warning');
+        btn.disabled = false;
+        if (ok) { estavaRodando = true; aviso.classList.remove('d-none'); setTimeout(acompanhar, 3000); }
+    });
+
+    document.querySelectorAll('[data-acao]').forEach(b => b.addEventListener('click', async () => {
+        const acao = b.dataset.acao, id = b.dataset.id;
+        if (acao === 'ignorar' && !confirm('Ignorar esta tarefa? Ela não será importada.')) return;
+        b.disabled = true;
+        const {ok, d} = await post(`{{ url_for('planner.importacoes') }}/${id}/${acao}`);
+        if (ok && d.redirect) { window.location = d.redirect; return; }
+        avisar(d.message || (ok ? 'Feito.' : 'Não foi possível concluir.'), ok ? 'success' : 'error');
+        if (ok) setTimeout(() => location.reload(), 800); else b.disabled = false;
+    }));
+})();
+</script>
+{% endblock %}
