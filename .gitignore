@@ -26,8 +26,12 @@ logs/
 
 # Preferencias de novidades (geradas em runtime)
 data/novidades_prefs.json
+data/aparencia_prefs.json
 
 # Dados gerados em runtime / dados de usuários
 uploads/
 app/bot/chats/
 data/circuitos.geojson
+
+# Modelos de documentos enviados em runtime (upload em Tipos de Solicitação)
+templates_docs/

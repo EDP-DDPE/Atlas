@@ -1,0 +1,1218 @@
+/* ==========================================================================
+   Atlas — temas e aparência
+   --------------------------------------------------------------------------
+   Cada tema define os tokens --atlas-* no <html data-tema="...">. Os tokens
+   alimentam as variáveis do Bootstrap 5.3 (--bs-*), então os componentes
+   (cards, tabelas, modais, formulários) mudam juntos.
+
+   A cor de destaque escolhida pelo usuário chega como estilo inline no
+   <html> (--atlas-accent, --atlas-accent-rgb, --atlas-on-accent) e vence o
+   padrão do tema.
+
+   Para uma tela nova seguir o tema, use as variáveis em vez de cores fixas:
+     fundo de cartão  var(--atlas-surface)     borda   var(--atlas-border)
+     fundo alternado  var(--atlas-surface-2)   texto   var(--atlas-text)
+     texto discreto   var(--atlas-muted)       ação    var(--atlas-accent)
+   ========================================================================== */
+
+@font-face {
+    font-family: "Archivo";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    src: url("../fonts/archivo/archivo-latin-wdth-normal.woff2") format("woff2-variations"),
+         url("../fonts/archivo/archivo-latin-wdth-normal.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Archivo";
+    font-style: italic;
+    font-display: swap;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    src: url("../fonts/archivo/archivo-latin-wdth-italic.woff2") format("woff2-variations"),
+         url("../fonts/archivo/archivo-latin-wdth-italic.woff2") format("woff2");
+}
+
+/* --------------------------------------------------------------------------
+   1. Tokens de cada tema
+   -------------------------------------------------------------------------- */
+
+/* Claro (padrão) — e o "Automático" enquanto o sistema estiver claro */
+:root,
+:root[data-tema="claro"],
+:root[data-tema="auto"] {
+    --atlas-bg: #eef2f6;
+    --atlas-surface: #ffffff;
+    --atlas-surface-2: #f5f7fa;
+    --atlas-surface-3: #e7ecf2;
+    --atlas-border: #d5dde6;
+    --atlas-border-strong: #b6c3d2;
+    --atlas-text: #0e1e33;
+    --atlas-text-rgb: 14, 30, 51;
+    --atlas-muted: #56677c;
+    --atlas-chrome: #072d66;
+    --atlas-chrome-2: #0c3b80;
+    --atlas-chrome-text: #e8eef8;
+    --atlas-accent: #1f5fd1;
+    --atlas-accent-rgb: 31, 95, 209;
+    --atlas-on-accent: #ffffff;
+    --atlas-shadow: 0 1px 2px rgba(14, 30, 51, .06), 0 6px 16px -6px rgba(14, 30, 51, .10);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(14, 30, 51, .28);
+    --atlas-contour: .16;
+    --atlas-overlay: rgba(238, 242, 246, .65);
+    --atlas-mix: #000;           /* com o que a cor de destaque escurece no hover */
+    color-scheme: light;
+}
+
+:root[data-tema="noturno"] {
+    --atlas-bg: #0d1626;
+    --atlas-surface: #142035;
+    --atlas-surface-2: #1a2940;
+    --atlas-surface-3: #22344f;
+    --atlas-border: #2a3b55;
+    --atlas-border-strong: #3d5374;
+    --atlas-text: #e3eaf4;
+    --atlas-text-rgb: 227, 234, 244;
+    --atlas-muted: #96a6bd;
+    --atlas-chrome: #081020;
+    --atlas-chrome-2: #102039;
+    --atlas-chrome-text: #dbe5f3;
+    --atlas-accent: #5b9bff;
+    --atlas-accent-rgb: 91, 155, 255;
+    --atlas-on-accent: #061024;
+    --atlas-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px -8px rgba(0, 0, 0, .45);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(0, 0, 0, .7);
+    --atlas-contour: .12;
+    --atlas-overlay: rgba(13, 22, 38, .7);
+    --atlas-mix: #fff;
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-tema="auto"] {
+        --atlas-bg: #0d1626;
+        --atlas-surface: #142035;
+        --atlas-surface-2: #1a2940;
+        --atlas-surface-3: #22344f;
+        --atlas-border: #2a3b55;
+        --atlas-border-strong: #3d5374;
+        --atlas-text: #e3eaf4;
+        --atlas-text-rgb: 227, 234, 244;
+        --atlas-muted: #96a6bd;
+        --atlas-chrome: #081020;
+        --atlas-chrome-2: #102039;
+        --atlas-chrome-text: #dbe5f3;
+        --atlas-accent: #5b9bff;
+        --atlas-accent-rgb: 91, 155, 255;
+        --atlas-on-accent: #061024;
+        --atlas-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 20px -8px rgba(0, 0, 0, .45);
+        --atlas-shadow-lg: 0 18px 48px -12px rgba(0, 0, 0, .7);
+        --atlas-contour: .12;
+        --atlas-overlay: rgba(13, 22, 38, .7);
+        --atlas-mix: #fff;
+        color-scheme: dark;
+    }
+}
+
+:root[data-tema="grafite"] {
+    --atlas-bg: #1b1d20;
+    --atlas-surface: #25282c;
+    --atlas-surface-2: #2c3035;
+    --atlas-surface-3: #363b41;
+    --atlas-border: #3a3f46;
+    --atlas-border-strong: #4f565f;
+    --atlas-text: #ebe9e6;
+    --atlas-text-rgb: 235, 233, 230;
+    --atlas-muted: #a7abb1;
+    --atlas-chrome: #121315;
+    --atlas-chrome-2: #1d1f22;
+    --atlas-chrome-text: #ebe9e6;
+    --atlas-accent: #f2a541;
+    --atlas-accent-rgb: 242, 165, 65;
+    --atlas-on-accent: #1d1306;
+    --atlas-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 20px -8px rgba(0, 0, 0, .5);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(0, 0, 0, .75);
+    --atlas-contour: .09;
+    --atlas-overlay: rgba(27, 29, 32, .7);
+    --atlas-mix: #fff;
+    color-scheme: dark;
+}
+
+:root[data-tema="renovavel"] {
+    --atlas-bg: #edf3ee;
+    --atlas-surface: #ffffff;
+    --atlas-surface-2: #f3f7f4;
+    --atlas-surface-3: #e2ebe4;
+    --atlas-border: #cfdcd2;
+    --atlas-border-strong: #adc2b3;
+    --atlas-text: #12261b;
+    --atlas-text-rgb: 18, 38, 27;
+    --atlas-muted: #53675a;
+    --atlas-chrome: #0f3d2e;
+    --atlas-chrome-2: #165240;
+    --atlas-chrome-text: #e6f2ea;
+    --atlas-accent: #1b7f53;
+    --atlas-accent-rgb: 27, 127, 83;
+    --atlas-on-accent: #ffffff;
+    --atlas-shadow: 0 1px 2px rgba(18, 38, 27, .06), 0 6px 16px -6px rgba(18, 38, 27, .10);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(18, 38, 27, .28);
+    --atlas-contour: .16;
+    --atlas-overlay: rgba(237, 243, 238, .65);
+    --atlas-mix: #000;
+    color-scheme: light;
+}
+
+:root[data-tema="contraste"] {
+    --atlas-bg: #ffffff;
+    --atlas-surface: #ffffff;
+    --atlas-surface-2: #f0f0f0;
+    --atlas-surface-3: #e0e0e0;
+    --atlas-border: #000000;
+    --atlas-border-strong: #000000;
+    --atlas-text: #000000;
+    --atlas-text-rgb: 0, 0, 0;
+    --atlas-muted: #262626;
+    --atlas-chrome: #000000;
+    --atlas-chrome-2: #000000;
+    --atlas-chrome-text: #ffffff;
+    --atlas-accent: #0038b8;
+    --atlas-accent-rgb: 0, 56, 184;
+    --atlas-on-accent: #ffffff;
+    --atlas-shadow: none;
+    --atlas-shadow-lg: 0 0 0 2px #000;
+    --atlas-contour: 0;
+    --atlas-overlay: rgba(255, 255, 255, .8);
+    --atlas-mix: #000;
+    color-scheme: light;
+}
+
+
+/* --------------------------------------------------------------------------
+   Temas dos meses de conscientização (claros, com a barra na cor da campanha)
+   -------------------------------------------------------------------------- */
+:root[data-tema="branco"],
+:root[data-tema="azul"],
+:root[data-tema="amarelo"],
+:root[data-tema="vermelho"],
+:root[data-tema="lilas"],
+:root[data-tema="rosa"] {
+    --atlas-surface: #ffffff;
+    --atlas-shadow: 0 1px 2px rgba(20, 20, 40, .06), 0 6px 16px -6px rgba(20, 20, 40, .10);
+    --atlas-shadow-lg: 0 18px 48px -12px rgba(20, 20, 40, .28);
+    --atlas-contour: .16;
+    --atlas-on-accent: #ffffff;
+    --atlas-mix: #000;
+    color-scheme: light;
+}
+
+/* Janeiro Branco */
+:root[data-tema="branco"] {
+    --atlas-bg: #f4f6f8; --atlas-surface-2: #f7f8fa; --atlas-surface-3: #e9edf1;
+    --atlas-border: #dce2e8; --atlas-border-strong: #bcc6d0;
+    --atlas-text: #1b2533; --atlas-text-rgb: 27, 37, 51; --atlas-muted: #5b6878;
+    --atlas-chrome: #ffffff; --atlas-chrome-2: #f1f4f7; --atlas-chrome-text: #1b2533;
+    --atlas-accent: #3b5b7a; --atlas-accent-rgb: 59, 91, 122;
+    --atlas-contour: .5;
+    --atlas-overlay: rgba(244, 246, 248, .7);
+}
+/* Abril Azul e Novembro Azul */
+:root[data-tema="azul"] {
+    --atlas-bg: #eaf3fc; --atlas-surface-2: #f3f8fd; --atlas-surface-3: #dde9f6;
+    --atlas-border: #cddcec; --atlas-border-strong: #a9c1db;
+    --atlas-text: #0f2440; --atlas-text-rgb: 15, 36, 64; --atlas-muted: #50637c;
+    --atlas-chrome: #1565c0; --atlas-chrome-2: #1e7bd8; --atlas-chrome-text: #f1f7ff;
+    --atlas-accent: #1769c4; --atlas-accent-rgb: 23, 105, 196;
+    --atlas-overlay: rgba(234, 243, 252, .7);
+}
+/* Maio Amarelo e Setembro Amarelo */
+:root[data-tema="amarelo"] {
+    --atlas-bg: #fbf7e8; --atlas-surface-2: #fdfaef; --atlas-surface-3: #f3ecd2;
+    --atlas-border: #e7dcb6; --atlas-border-strong: #d0c08a;
+    --atlas-text: #2b2410; --atlas-text-rgb: 43, 36, 16; --atlas-muted: #6b5f3f;
+    --atlas-chrome: #f5c518; --atlas-chrome-2: #ffd84d; --atlas-chrome-text: #2b2100;
+    --atlas-accent: #8a6400; --atlas-accent-rgb: 138, 100, 0;
+    --atlas-contour: .3;
+    --atlas-overlay: rgba(251, 247, 232, .7);
+}
+/* Junho Vermelho e Dezembro Vermelho */
+:root[data-tema="vermelho"] {
+    --atlas-bg: #fbf0f0; --atlas-surface-2: #fdf6f6; --atlas-surface-3: #f4e1e2;
+    --atlas-border: #ecd2d4; --atlas-border-strong: #d8acb0;
+    --atlas-text: #2e1216; --atlas-text-rgb: 46, 18, 22; --atlas-muted: #6f4c51;
+    --atlas-chrome: #a61b29; --atlas-chrome-2: #c22736; --atlas-chrome-text: #fff2f3;
+    --atlas-accent: #c0283a; --atlas-accent-rgb: 192, 40, 58;
+    --atlas-overlay: rgba(251, 240, 240, .7);
+}
+/* Agosto Lilás */
+:root[data-tema="lilas"] {
+    --atlas-bg: #f5f1fb; --atlas-surface-2: #f9f6fd; --atlas-surface-3: #ebe3f6;
+    --atlas-border: #ddd2ee; --atlas-border-strong: #bfaedc;
+    --atlas-text: #23173a; --atlas-text-rgb: 35, 23, 58; --atlas-muted: #5e5175;
+    --atlas-chrome: #6a3fa0; --atlas-chrome-2: #8152bd; --atlas-chrome-text: #f7f1ff;
+    --atlas-accent: #7c4dbd; --atlas-accent-rgb: 124, 77, 189;
+    --atlas-overlay: rgba(245, 241, 251, .7);
+}
+/* Outubro Rosa */
+:root[data-tema="rosa"] {
+    --atlas-bg: #fdf0f5; --atlas-surface-2: #fef6f9; --atlas-surface-3: #f7e0ea;
+    --atlas-border: #f0cfdc; --atlas-border-strong: #e0a6bd;
+    --atlas-text: #36121f; --atlas-text-rgb: 54, 18, 31; --atlas-muted: #78505f;
+    --atlas-chrome: #c2185b; --atlas-chrome-2: #d63a78; --atlas-chrome-text: #fff1f6;
+    --atlas-accent: #c8246a; --atlas-accent-rgb: 200, 36, 106;
+    --atlas-overlay: rgba(253, 240, 245, .7);
+}
+
+/* Barras claras (Branco, Amarelo): curvas de nível e bordas escuras */
+:root[data-tema="branco"] .atlas-nav::before,
+:root[data-tema="amarelo"] .atlas-nav::before { filter: invert(1); }
+:root[data-tema="branco"] .atlas-nav { border-bottom-color: var(--atlas-border); }
+
+/* --------------------------------------------------------------------------
+   2. Tokens -> variáveis do Bootstrap
+   -------------------------------------------------------------------------- */
+:root[data-tema] {
+    --atlas-accent-hover: color-mix(in srgb, var(--atlas-accent) 86%, var(--atlas-mix));
+    --atlas-accent-active: color-mix(in srgb, var(--atlas-accent) 76%, var(--atlas-mix));
+    --atlas-accent-subtle: color-mix(in srgb, var(--atlas-accent) 13%, var(--atlas-surface));
+    --atlas-accent-border: color-mix(in srgb, var(--atlas-accent) 40%, var(--atlas-surface));
+    --atlas-accent-text: color-mix(in srgb, var(--atlas-accent) 82%, var(--atlas-text));
+    --atlas-radius-lg: 12px;
+    --atlas-radius: 8px;
+    --atlas-radius-sm: 6px;
+
+    --bs-body-font-family: "Archivo", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --bs-body-bg: var(--atlas-bg);
+    --bs-body-color: var(--atlas-text);
+    --bs-body-color-rgb: var(--atlas-text-rgb);
+    --bs-emphasis-color: var(--atlas-text);
+    --bs-secondary-color: var(--atlas-muted);
+    --bs-secondary-bg: var(--atlas-surface-3);
+    --bs-tertiary-bg: var(--atlas-surface-2);
+    --bs-border-color: var(--atlas-border);
+    --bs-border-color-translucent: color-mix(in srgb, var(--atlas-border) 80%, transparent);
+    --bs-primary: var(--atlas-accent);
+    --bs-primary-rgb: var(--atlas-accent-rgb);
+    --bs-primary-text-emphasis: var(--atlas-accent-text);
+    --bs-primary-bg-subtle: var(--atlas-accent-subtle);
+    --bs-primary-border-subtle: var(--atlas-accent-border);
+    --bs-link-color: var(--atlas-accent-text);
+    --bs-link-color-rgb: var(--atlas-accent-rgb);
+    --bs-link-hover-color: var(--atlas-accent-hover);
+    --bs-link-hover-color-rgb: var(--atlas-accent-rgb);
+    --bs-focus-ring-color: rgba(var(--atlas-accent-rgb), .3);
+    --bs-border-radius: var(--atlas-radius);
+    --bs-border-radius-sm: var(--atlas-radius-sm);
+    --bs-border-radius-lg: var(--atlas-radius-lg);
+}
+
+/* Tamanho do texto escolhido pelo usuário (0.82 a 1.1; o padrão era 0.9rem) */
+html {
+    font-size: calc(var(--atlas-font-factor, .9) * 100%);
+}
+
+body {
+    background-color: var(--atlas-bg);
+    color: var(--atlas-text);
+    font-family: var(--bs-body-font-family);
+    font-stretch: 100%;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+body > main { flex: 1 0 auto; }
+
+h1, h2, h3, .h1, .h2, .h3 {
+    font-stretch: 112%;
+    font-weight: 680;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+}
+h4, h5, h6, .h4, .h5, .h6 {
+    font-weight: 640;
+    line-height: 1.25;
+}
+
+/* Campos "soltos" (sem .form-control), como os filtros das listagens */
+:where(.atlas-main) :where(input:not([type="checkbox"], [type="radio"], [type="color"], [type="range"], [type="file"], [type="submit"], [type="button"]), select, textarea):not(.form-control, .form-select, .select2-search__field) {
+    background-color: var(--atlas-surface);
+    color: var(--atlas-text);
+    border-color: var(--atlas-border-strong);
+}
+
+/* Números alinhados nas tabelas e campos */
+table, .table, .form-control, .badge { font-variant-numeric: tabular-nums; }
+
+::selection { background: rgba(var(--atlas-accent-rgb), .25); }
+
+a { text-underline-offset: .18em; }
+
+:focus-visible {
+    outline: 2px solid var(--atlas-accent);
+    outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   3. Componentes do Bootstrap com a cor de destaque
+   -------------------------------------------------------------------------- */
+.btn { --bs-btn-font-weight: 560; border-radius: var(--atlas-radius-sm); }
+.btn-lg { border-radius: var(--atlas-radius); }
+
+.btn-primary {
+    --bs-btn-color: var(--atlas-on-accent);
+    --bs-btn-bg: var(--atlas-accent);
+    --bs-btn-border-color: var(--atlas-accent);
+    --bs-btn-hover-color: var(--atlas-on-accent);
+    --bs-btn-hover-bg: var(--atlas-accent-hover);
+    --bs-btn-hover-border-color: var(--atlas-accent-hover);
+    --bs-btn-focus-shadow-rgb: var(--atlas-accent-rgb);
+    --bs-btn-active-color: var(--atlas-on-accent);
+    --bs-btn-active-bg: var(--atlas-accent-active);
+    --bs-btn-active-border-color: var(--atlas-accent-active);
+    --bs-btn-disabled-color: var(--atlas-on-accent);
+    --bs-btn-disabled-bg: var(--atlas-accent);
+    --bs-btn-disabled-border-color: var(--atlas-accent);
+}
+.btn-outline-primary {
+    --bs-btn-color: var(--atlas-accent-text);
+    --bs-btn-border-color: var(--atlas-accent);
+    --bs-btn-hover-color: var(--atlas-on-accent);
+    --bs-btn-hover-bg: var(--atlas-accent);
+    --bs-btn-hover-border-color: var(--atlas-accent);
+    --bs-btn-focus-shadow-rgb: var(--atlas-accent-rgb);
+    --bs-btn-active-color: var(--atlas-on-accent);
+    --bs-btn-active-bg: var(--atlas-accent-active);
+    --bs-btn-active-border-color: var(--atlas-accent-active);
+    --bs-btn-disabled-color: var(--atlas-accent);
+    --bs-btn-disabled-border-color: var(--atlas-accent);
+}
+.btn-link { --bs-btn-color: var(--atlas-accent-text); --bs-btn-hover-color: var(--atlas-accent-hover); }
+
+.btn-light {
+    --bs-btn-bg: var(--atlas-surface-2);
+    --bs-btn-border-color: var(--atlas-border);
+    --bs-btn-color: var(--atlas-text);
+    --bs-btn-hover-bg: var(--atlas-surface-3);
+    --bs-btn-hover-border-color: var(--atlas-border-strong);
+    --bs-btn-hover-color: var(--atlas-text);
+    --bs-btn-active-bg: var(--atlas-surface-3);
+    --bs-btn-active-color: var(--atlas-text);
+}
+.btn-outline-secondary {
+    --bs-btn-color: var(--atlas-muted);
+    --bs-btn-border-color: var(--atlas-border-strong);
+    --bs-btn-hover-bg: var(--atlas-surface-3);
+    --bs-btn-hover-color: var(--atlas-text);
+    --bs-btn-hover-border-color: var(--atlas-border-strong);
+    --bs-btn-active-bg: var(--atlas-surface-3);
+    --bs-btn-active-color: var(--atlas-text);
+}
+
+.form-control,
+.form-select {
+    background-color: var(--atlas-surface);
+    border-color: var(--atlas-border-strong);
+    color: var(--atlas-text);
+    border-radius: var(--atlas-radius-sm);
+}
+.form-control:disabled, .form-select:disabled,
+.form-control[readonly] { background-color: var(--atlas-surface-2); }
+.form-control::placeholder { color: var(--atlas-muted); opacity: .75; }
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--atlas-accent);
+    box-shadow: 0 0 0 .2rem rgba(var(--atlas-accent-rgb), .22);
+}
+.form-check-input { background-color: var(--atlas-surface); border-color: var(--atlas-border-strong); }
+.form-check-input:checked {
+    background-color: var(--atlas-accent);
+    border-color: var(--atlas-accent);
+}
+.form-range::-webkit-slider-thumb { background-color: var(--atlas-accent); }
+.form-range::-moz-range-thumb { background-color: var(--atlas-accent); }
+.form-label { font-weight: 560; color: var(--atlas-text); }
+.input-group-text { background-color: var(--atlas-surface-2); border-color: var(--atlas-border-strong); color: var(--atlas-muted); }
+
+.card {
+    --bs-card-bg: var(--atlas-surface);
+    --bs-card-border-color: var(--atlas-border);
+    --bs-card-cap-bg: var(--atlas-surface-2);
+    --bs-card-border-radius: var(--atlas-radius-lg);
+    --bs-card-inner-border-radius: calc(var(--atlas-radius-lg) - 1px);
+    box-shadow: var(--atlas-shadow);
+}
+.card-header { border-bottom-color: var(--atlas-border); font-weight: 600; }
+
+.modal {
+    --bs-modal-bg: var(--atlas-surface);
+    --bs-modal-border-color: var(--atlas-border);
+    --bs-modal-header-border-color: var(--atlas-border);
+    --bs-modal-footer-border-color: var(--atlas-border);
+    --bs-modal-border-radius: var(--atlas-radius-lg);
+    --bs-modal-box-shadow: var(--atlas-shadow-lg);
+}
+.modal-content { box-shadow: var(--atlas-shadow-lg); }
+
+.offcanvas { --bs-offcanvas-bg: var(--atlas-surface); --bs-offcanvas-border-color: var(--atlas-border); }
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--atlas-surface);
+    --bs-dropdown-border-color: var(--atlas-border);
+    --bs-dropdown-color: var(--atlas-text);
+    --bs-dropdown-link-color: var(--atlas-text);
+    --bs-dropdown-link-hover-color: var(--atlas-text);
+    --bs-dropdown-link-hover-bg: var(--atlas-surface-2);
+    --bs-dropdown-link-active-color: var(--atlas-on-accent);
+    --bs-dropdown-link-active-bg: var(--atlas-accent);
+    --bs-dropdown-header-color: var(--atlas-muted);
+    --bs-dropdown-divider-bg: var(--atlas-border);
+    --bs-dropdown-border-radius: var(--atlas-radius);
+    --bs-dropdown-box-shadow: var(--atlas-shadow-lg);
+    box-shadow: var(--atlas-shadow-lg);
+    padding: .35rem;
+}
+.dropdown-item { border-radius: var(--atlas-radius-sm); padding: .4rem .7rem; }
+.dropdown-header { font-weight: 600; font-size: .8rem; }
+
+.nav-pills { --bs-nav-pills-link-active-bg: var(--atlas-accent); --bs-nav-pills-link-active-color: var(--atlas-on-accent); }
+.nav-tabs {
+    --bs-nav-tabs-border-color: var(--atlas-border);
+    --bs-nav-tabs-link-active-bg: var(--atlas-surface);
+    --bs-nav-tabs-link-active-color: var(--atlas-text);
+    --bs-nav-tabs-link-active-border-color: var(--atlas-border) var(--atlas-border) var(--atlas-surface);
+    --bs-nav-tabs-link-hover-border-color: var(--atlas-border) var(--atlas-border) var(--atlas-border);
+}
+
+.pagination {
+    --bs-pagination-color: var(--atlas-accent-text);
+    --bs-pagination-bg: var(--atlas-surface);
+    --bs-pagination-border-color: var(--atlas-border);
+    --bs-pagination-hover-color: var(--atlas-accent-hover);
+    --bs-pagination-hover-bg: var(--atlas-surface-2);
+    --bs-pagination-hover-border-color: var(--atlas-border);
+    --bs-pagination-focus-bg: var(--atlas-surface-2);
+    --bs-pagination-focus-color: var(--atlas-accent-hover);
+    --bs-pagination-focus-box-shadow: 0 0 0 .2rem rgba(var(--atlas-accent-rgb), .25);
+    --bs-pagination-active-color: var(--atlas-on-accent);
+    --bs-pagination-active-bg: var(--atlas-accent);
+    --bs-pagination-active-border-color: var(--atlas-accent);
+    --bs-pagination-disabled-color: var(--atlas-muted);
+    --bs-pagination-disabled-bg: var(--atlas-surface-2);
+    --bs-pagination-disabled-border-color: var(--atlas-border);
+    justify-content: center;
+}
+
+.list-group {
+    --bs-list-group-bg: var(--atlas-surface);
+    --bs-list-group-color: var(--atlas-text);
+    --bs-list-group-border-color: var(--atlas-border);
+    --bs-list-group-action-hover-bg: var(--atlas-surface-2);
+    --bs-list-group-action-hover-color: var(--atlas-text);
+    --bs-list-group-action-color: var(--atlas-text);
+    --bs-list-group-active-bg: var(--atlas-accent);
+    --bs-list-group-active-border-color: var(--atlas-accent);
+    --bs-list-group-active-color: var(--atlas-on-accent);
+}
+
+.accordion {
+    --bs-accordion-bg: var(--atlas-surface);
+    --bs-accordion-border-color: var(--atlas-border);
+    --bs-accordion-active-bg: var(--atlas-accent-subtle);
+    --bs-accordion-active-color: var(--atlas-accent-text);
+    --bs-accordion-btn-focus-border-color: var(--atlas-accent);
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 .2rem rgba(var(--atlas-accent-rgb), .25);
+}
+
+.progress { --bs-progress-bg: var(--atlas-surface-3); --bs-progress-bar-bg: var(--atlas-accent); }
+
+.table {
+    --bs-table-bg: var(--atlas-surface);
+    --bs-table-color: var(--atlas-text);
+    --bs-table-border-color: var(--atlas-border);
+    --bs-table-striped-bg: rgba(var(--atlas-text-rgb), .03);
+    --bs-table-striped-color: var(--atlas-text);
+    --bs-table-hover-bg: rgba(var(--atlas-accent-rgb), .07);
+    --bs-table-hover-color: var(--atlas-text);
+    --bs-table-active-bg: rgba(var(--atlas-accent-rgb), .12);
+    --bs-table-active-color: var(--atlas-text);
+}
+.table th,
+.table > thead > tr > *,
+.table-light,
+.table-light > tr > *,
+.table > .table-light > tr > * {
+    --bs-table-bg: var(--atlas-surface-2);
+    --bs-table-color: var(--atlas-text);
+    --bs-table-border-color: var(--atlas-border);
+    background-color: var(--atlas-surface-2);
+    color: var(--atlas-text);
+}
+.table > thead th { font-weight: 620; border-top: none; }
+
+/* Tons de status (alertas e badges "subtle") ficam um pouco mais calmos */
+.alert { border-radius: var(--atlas-radius); }
+.badge { font-weight: 600; letter-spacing: .01em; }
+
+/* --------------------------------------------------------------------------
+   4. Classes fixas de cor que existem nas telas antigas
+   (bg-light, bg-white, text-dark...) passam a seguir o tema
+   -------------------------------------------------------------------------- */
+.bg-light  { background-color: var(--atlas-surface-2) !important; }
+.bg-white  { background-color: var(--atlas-surface) !important; }
+.bg-body   { background-color: var(--atlas-bg) !important; }
+.text-muted { color: var(--atlas-muted) !important; }
+[data-bs-theme="dark"] .text-dark,
+[data-bs-theme="dark"] .text-black { color: var(--atlas-text) !important; }
+[data-bs-theme="dark"] .text-bg-light { background-color: var(--atlas-surface-3) !important; color: var(--atlas-text) !important; }
+[data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: var(--atlas-text);
+    --bs-btn-border-color: var(--atlas-border-strong);
+    --bs-btn-hover-bg: var(--atlas-text);
+    --bs-btn-hover-color: var(--atlas-bg);
+}
+[data-bs-theme="dark"] .btn-close:not(.btn-close-white) { filter: invert(1) grayscale(100%) brightness(200%); }
+[data-bs-theme="dark"] .bg-warning.text-dark,
+[data-bs-theme="dark"] .badge.bg-warning,
+[data-bs-theme="dark"] .text-bg-warning { color: #1d1306 !important; }
+
+/* Telas antigas com o "form-section" (cadastro de estudo e afins) */
+.form-section {
+    margin-bottom: 1.5rem;
+    padding: 1.25rem 1.4rem 1.4rem;
+    background-color: var(--atlas-surface);
+    border-radius: var(--atlas-radius-lg);
+    border: 1px solid var(--atlas-border);
+    box-shadow: var(--atlas-shadow);
+}
+.form-section h5 {
+    color: var(--atlas-text);
+    margin-bottom: 1rem;
+    padding-bottom: .6rem;
+    border-bottom: 1px solid var(--atlas-border);
+    position: relative;
+}
+.form-section h5::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 2.5rem;
+    height: 2px;
+    background: var(--atlas-accent);
+}
+.required { color: var(--bs-danger); }
+
+/* --------------------------------------------------------------------------
+   5. Barra superior — a "carta topográfica" do Atlas
+   -------------------------------------------------------------------------- */
+.atlas-nav {
+    --bs-navbar-color: color-mix(in srgb, var(--atlas-chrome-text) 74%, transparent);
+    --bs-navbar-hover-color: var(--atlas-chrome-text);
+    --bs-navbar-active-color: var(--atlas-chrome-text);
+    --bs-navbar-brand-color: var(--atlas-chrome-text);
+    --bs-navbar-brand-hover-color: var(--atlas-chrome-text);
+    --bs-navbar-toggler-border-color: color-mix(in srgb, var(--atlas-chrome-text) 30%, transparent);
+    --bs-navbar-padding-y: .35rem;
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background-color: var(--atlas-chrome);
+    background-image: linear-gradient(100deg, var(--atlas-chrome) 35%, var(--atlas-chrome-2));
+    color: var(--atlas-chrome-text);
+    border-bottom: 1px solid color-mix(in srgb, var(--atlas-chrome-text) 12%, transparent);
+    isolation: isolate;
+}
+.atlas-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("../images/contorno.svg") right -40px center / auto 170% no-repeat;
+    opacity: var(--atlas-contour);
+    pointer-events: none;
+}
+.atlas-nav::after {
+    /* linha fina da cor de destaque, como a margem de uma carta */
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--atlas-accent), transparent 70%);
+    opacity: .9;
+    pointer-events: none;
+}
+
+.atlas-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: .55rem;
+    font-stretch: 125%;
+    font-weight: 760;
+    font-size: 1.3rem;
+    letter-spacing: .02em;
+    color: var(--atlas-chrome-text) !important;
+    padding-block: .15rem;
+}
+.atlas-brand img { height: 30px; width: auto; }
+
+.atlas-nav .nav-link {
+    position: relative;
+    font-weight: 520;
+    border-radius: var(--atlas-radius-sm);
+    padding-inline: .7rem !important;
+    white-space: nowrap;
+}
+.atlas-nav .nav-link:hover { background: color-mix(in srgb, var(--atlas-chrome-text) 9%, transparent); }
+.atlas-nav .nav-link.active { color: var(--atlas-chrome-text); }
+@media (min-width: 992px) {
+    .atlas-nav .nav-link.active::before {   /* ::after é a setinha do dropdown */
+        content: "";
+        position: absolute;
+        left: .7rem;
+        right: .7rem;
+        bottom: calc(-1 * var(--bs-navbar-padding-y) - 1px);
+        height: 2px;
+        border-radius: 2px 2px 0 0;
+        background: var(--atlas-accent);
+        z-index: 1;
+    }
+}
+.atlas-nav .nav-link i { opacity: .85; margin-right: .3rem; }
+
+.atlas-nav .navbar-toggler:focus { box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--atlas-chrome-text) 30%, transparent); }
+
+.atlas-nav-tools {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.atlas-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .32rem .7rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--atlas-chrome-text) 28%, transparent);
+    background: color-mix(in srgb, var(--atlas-chrome-text) 6%, transparent);
+    color: var(--atlas-chrome-text);
+    font-weight: 540;
+    font-size: .9rem;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+.atlas-chip-btn:hover,
+.atlas-chip-btn:focus-within {
+    background: color-mix(in srgb, var(--atlas-chrome-text) 14%, transparent);
+    border-color: color-mix(in srgb, var(--atlas-chrome-text) 45%, transparent);
+    color: var(--atlas-chrome-text);
+}
+.atlas-icon-btn { padding: .32rem; width: 2.1rem; height: 2.1rem; justify-content: center; }
+
+.atlas-avatar {
+    display: inline-grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    background: var(--atlas-accent);
+    color: var(--atlas-on-accent);
+    font-weight: 700;
+    font-size: .85rem;
+    font-stretch: 110%;
+}
+
+/* No celular o menu abre como uma lista com respiro */
+@media (max-width: 991.98px) {
+    .atlas-nav .navbar-collapse {
+        padding: .5rem 0 .75rem;
+        max-height: calc(100vh - 60px);
+        overflow-y: auto;
+    }
+    .atlas-nav .navbar-nav .nav-link { padding-block: .55rem; }
+    .atlas-nav .dropdown-menu { box-shadow: none; }
+    .atlas-nav-tools {
+        flex-wrap: wrap;
+        padding-top: .6rem;
+        margin-top: .4rem;
+        border-top: 1px solid color-mix(in srgb, var(--atlas-chrome-text) 14%, transparent);
+    }
+    .atlas-nav-tools .atlas-user { margin-left: auto; }
+}
+@media (min-width: 992px) and (max-width: 1399.98px) {
+    /* telas médias: só o ícone em alguns itens para caber tudo numa linha */
+    .atlas-nav .nav-text-lg { display: none; }
+}
+
+.atlas-nav .dropdown-menu {
+    z-index: 200000 !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Estrutura da página
+   -------------------------------------------------------------------------- */
+.atlas-main {
+    padding: clamp(.75rem, 1.6vw, 1.5rem) clamp(.75rem, 2vw, 2rem);
+}
+
+.atlas-footer {
+    margin-top: 1.5rem;
+    padding: 1rem clamp(.75rem, 2vw, 2rem);
+    border-top: 1px solid var(--atlas-border);
+    color: var(--atlas-muted);
+    font-size: .85rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+    justify-content: space-between;
+    align-items: center;
+}
+@media (max-width: 575.98px) {
+    .atlas-footer { padding-right: 5.5rem; }   /* espaço para o botão do Atlas GPT */
+}
+.atlas-footer button {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.atlas-footer button:hover { color: var(--atlas-accent-text); }
+
+.watermark {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 440px;
+    max-width: 70vw;
+    height: auto;
+    opacity: .07;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+#map {
+    height: 500px;
+    width: 100%;
+    border-radius: var(--atlas-radius);
+    margin-bottom: 15px;
+}
+@media (max-width: 575.98px) { #map { height: 340px; } }
+
+/* Tabelas largas rolam de lado no celular em vez de estourar a tela */
+@media (max-width: 767.98px) {
+    .atlas-main .table-responsive,
+    .atlas-main .dataTables_wrapper { overflow-x: auto; }
+    .atlas-main .card-body { padding: .9rem; }
+}
+
+/* --------------------------------------------------------------------------
+   7. Avisos (toasts), carregamento, select2, upload com IA
+   -------------------------------------------------------------------------- */
+#toast-root .toast {
+    opacity: .97;
+    min-width: 300px;
+    max-width: calc(100vw - 2rem);
+    border-radius: var(--atlas-radius);
+    box-shadow: var(--atlas-shadow-lg);
+    margin-bottom: .5rem;
+}
+.custom-fade-in  { animation: atlasToastIn .35s ease forwards; }
+.custom-fade-out { animation: atlasToastOut .35s ease forwards; }
+@keyframes atlasToastIn  { from { opacity: 0; transform: translateY(-12px); } to { opacity: .97; transform: none; } }
+@keyframes atlasToastOut { from { opacity: .97; transform: none; } to { opacity: 0; transform: translateY(-8px); } }
+.toast-container { pointer-events: none; }
+.toast { pointer-events: auto; }
+
+.loading { display: none; }
+.loading.active { display: inline-block; }
+
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--atlas-overlay);
+    backdrop-filter: blur(2px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2147483647;
+}
+.loading-overlay.hidden { display: none !important; }
+.spinner {
+    width: 56px;
+    height: 56px;
+    border: 5px solid var(--atlas-border);
+    border-top-color: var(--atlas-accent);
+    border-radius: 50%;
+    animation: spin .9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.ai-drop-zone {
+    border: 2px dashed var(--atlas-accent);
+    border-radius: var(--atlas-radius-lg);
+    padding: 60px;
+    text-align: center;
+    background: var(--atlas-accent-subtle);
+    cursor: pointer;
+    transition: background-color .2s, transform .2s;
+}
+.ai-drop-zone.dragover {
+    background: color-mix(in srgb, var(--atlas-accent) 22%, var(--atlas-surface));
+    transform: scale(1.01);
+}
+
+/* Select2 com cara de campo do Bootstrap, em qualquer tema */
+.select2-container .select2-selection--single,
+.select2-container--default .select2-selection--multiple {
+    background-color: var(--atlas-surface);
+    border: 1px solid var(--atlas-border-strong);
+    border-radius: var(--atlas-radius-sm);
+}
+.select2-container .select2-selection--single {
+    height: calc(1.5em + .75rem + 2px);
+    padding: .375rem .75rem;
+    margin-right: 3px;
+    display: flex;
+    align-items: center;
+}
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: var(--atlas-text);
+    line-height: 1.5;
+    padding-left: 0;
+    padding-right: 0;
+}
+.select2-container--default .select2-selection--single .select2-selection__placeholder { color: var(--atlas-muted); }
+.select2-container--default .select2-selection--single .select2-selection__arrow { height: 100%; right: .75rem; }
+.select2-container--default .select2-selection--single .select2-selection__arrow b { border-top-color: var(--atlas-muted); }
+.select2-container--default .select2-selection--single:focus,
+.select2-container--default.select2-container--focus .select2-selection--single,
+.select2-container--default.select2-container--focus .select2-selection--multiple {
+    border-color: var(--atlas-accent);
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(var(--atlas-accent-rgb), .22);
+}
+.select2-dropdown {
+    background-color: var(--atlas-surface);
+    border-color: var(--atlas-border-strong);
+    color: var(--atlas-text);
+    border-radius: var(--atlas-radius-sm);
+    overflow: hidden;
+}
+.select2-container--default .select2-search--dropdown .select2-search__field {
+    background: var(--atlas-surface-2);
+    color: var(--atlas-text);
+    border-color: var(--atlas-border-strong);
+    border-radius: var(--atlas-radius-sm);
+}
+.select2-container--default .select2-results__option--highlighted[aria-selected],
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+    background-color: var(--atlas-accent);
+    color: var(--atlas-on-accent);
+}
+.select2-container--default .select2-results__option[aria-selected=true],
+.select2-container--default .select2-results__option--selected {
+    background-color: var(--atlas-surface-3);
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background-color: var(--atlas-accent-subtle);
+    border-color: var(--atlas-accent-border);
+    color: var(--atlas-text);
+}
+.select2-selection__clear { display: none !important; }
+.select2-container { z-index: 200000 !important; }
+.modal-open .select2-container--open { z-index: 200000 !important; }
+.modal-open .select2-container--open .select2-dropdown { position: absolute !important; top: auto !important; }
+.select2-results__options { max-height: 260px !important; overflow-y: auto !important; }
+
+/* Leaflet: controles e popups no tom do tema */
+.leaflet-popup-content-wrapper, .leaflet-popup-tip,
+.leaflet-bar a, .leaflet-control-layers {
+    background-color: var(--atlas-surface);
+    color: var(--atlas-text);
+}
+.leaflet-bar a { border-bottom-color: var(--atlas-border); }
+.leaflet-container { font-family: var(--bs-body-font-family); }
+
+/* --------------------------------------------------------------------------
+   8. Densidade compacta: mais linhas por tela
+   -------------------------------------------------------------------------- */
+:root[data-densidade="compacta"] .table > :not(caption) > * > * { padding: .28rem .45rem; }
+:root[data-densidade="compacta"] .card-body { padding: .8rem .95rem; }
+:root[data-densidade="compacta"] .card-header { padding: .5rem .95rem; }
+:root[data-densidade="compacta"] .form-control,
+:root[data-densidade="compacta"] .form-select { padding-top: .25rem; padding-bottom: .25rem; }
+:root[data-densidade="compacta"] .btn:not(.btn-lg) { --bs-btn-padding-y: .25rem; --bs-btn-padding-x: .6rem; }
+:root[data-densidade="compacta"] .form-section { padding: .9rem 1rem 1rem; margin-bottom: 1rem; }
+:root[data-densidade="compacta"] .mb-3 { margin-bottom: .65rem !important; }
+:root[data-densidade="compacta"] .atlas-main { padding-top: .6rem; padding-bottom: .6rem; }
+
+/* --------------------------------------------------------------------------
+   9. Alto contraste: bordas e foco mais fortes, sem sombras
+   -------------------------------------------------------------------------- */
+:root[data-tema="contraste"] .card,
+:root[data-tema="contraste"] .form-section,
+:root[data-tema="contraste"] .dropdown-menu,
+:root[data-tema="contraste"] .modal-content { border-width: 2px; }
+:root[data-tema="contraste"] .form-control,
+:root[data-tema="contraste"] .form-select,
+:root[data-tema="contraste"] .btn { border-width: 2px; }
+:root[data-tema="contraste"] :focus-visible { outline: 3px solid #000; outline-offset: 2px; box-shadow: 0 0 0 5px #ffd400; }
+:root[data-tema="contraste"] a:not(.btn):not(.nav-link):not(.dropdown-item):not(.navbar-brand) { text-decoration: underline; }
+:root[data-tema="contraste"] .atlas-nav::after { background: #ffd400; }
+
+/* --------------------------------------------------------------------------
+   10. Painel "Aparência"
+   -------------------------------------------------------------------------- */
+.atlas-aparencia {
+    width: min(400px, 100vw) !important;
+    z-index: 200001;            /* acima do botão flutuante do Atlas GPT */
+}
+.offcanvas-backdrop { z-index: 200000; }
+.atlas-aparencia .offcanvas-header { border-bottom: 1px solid var(--atlas-border); padding: 1rem 1.25rem; }
+.atlas-aparencia .offcanvas-title { font-stretch: 112%; font-weight: 700; font-size: 1.25rem; }
+.atlas-aparencia .offcanvas-body { padding: 1.1rem 1.25rem 1.5rem; }
+.atlas-aparencia fieldset { margin-bottom: 1.6rem; }
+.atlas-aparencia legend {
+    font-size: 1rem;
+    font-weight: 650;
+    margin-bottom: .2rem;
+    float: none;
+}
+.atlas-aparencia .ap-dica { color: var(--atlas-muted); font-size: .85rem; margin-bottom: .7rem; }
+
+/* Miniaturas dos temas */
+.ap-temas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.ap-tema { position: relative; margin: 0; cursor: pointer; }
+.ap-tema input { position: absolute; opacity: 0; pointer-events: none; }
+.ap-tema-card {
+    display: block;
+    border: 1.5px solid var(--atlas-border);
+    border-radius: var(--atlas-radius);
+    padding: .4rem .4rem .5rem;
+    background: var(--atlas-surface);
+    transition: border-color .15s, box-shadow .15s;
+}
+.ap-tema:hover .ap-tema-card { border-color: var(--atlas-border-strong); }
+.ap-tema input:focus-visible + .ap-tema-card { outline: 2px solid var(--atlas-accent); outline-offset: 2px; }
+.ap-tema input:checked + .ap-tema-card {
+    border-color: var(--atlas-accent);
+    box-shadow: 0 0 0 2px rgba(var(--atlas-accent-rgb), .3);
+}
+.ap-previa {
+    display: block;
+    position: relative;
+    height: 58px;
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--p-fundo);
+    border: 1px solid rgba(127, 127, 127, .25);
+}
+.ap-previa::before {           /* barra */
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 12px;
+    background: var(--p-barra);
+}
+.ap-previa i {                 /* cartão com uma linha e um botão */
+    position: absolute;
+    left: 9px;
+    right: 22px;
+    top: 19px;
+    bottom: 8px;
+    border-radius: 3px;
+    background: var(--p-superficie);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+.ap-previa i::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 7px;
+    width: 55%;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: .25;
+}
+.ap-previa i::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    width: 26px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--p-destaque);
+}
+.ap-previa.ap-previa-auto::after {
+    /* metade escura para o "Automático" */
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 50%, var(--p-fundo2) 50%);
+}
+.ap-tema-nome { display: flex; align-items: center; justify-content: space-between; margin-top: .4rem; font-weight: 600; font-size: .9rem; }
+.ap-tema-nome .bi-check-circle-fill { color: var(--atlas-accent); visibility: hidden; }
+.ap-tema input:checked + .ap-tema-card .bi-check-circle-fill { visibility: visible; }
+
+.ap-previa.ap-previa-sortido {
+    /* faixas dos temas que o Sortido sorteia */
+    background: linear-gradient(115deg, #eef2f6 0 25%, #0d1626 25% 50%, #1b1d20 50% 75%, #edf3ee 75%);
+}
+.ap-previa.ap-previa-sortido::before {
+    background: linear-gradient(90deg, #072d66 0 25%, #081020 25% 50%, #121315 50% 75%, #0f3d2e 75%);
+}
+.ap-previa.ap-previa-sortido i { display: none; }
+.ap-previa-icone {
+    position: absolute;
+    inset: 12px 0 0;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 1.25rem;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+}
+
+/* Cores de destaque */
+.ap-cores { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ap-cor { position: relative; margin: 0; cursor: pointer; }
+.ap-cor input { position: absolute; opacity: 0; pointer-events: none; }
+.ap-cor span {
+    display: block;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15);
+    transition: transform .12s;
+}
+.ap-cor:hover span { transform: scale(1.08); }
+.ap-cor input:checked + span { box-shadow: 0 0 0 2px var(--atlas-surface), 0 0 0 4px var(--c); }
+.ap-cor input:focus-visible + span { outline: 2px solid var(--atlas-text); outline-offset: 4px; }
+.ap-cor-padrao span {
+    background: conic-gradient(from 200deg, var(--atlas-accent) 0 50%, var(--atlas-surface-3) 0);
+    --c: var(--atlas-border-strong);
+}
+.ap-cor-custom span {
+    background: conic-gradient(#d0263a, #f2a541, #1e8a5a, #0e8a8a, #1f5fd1, #7a3fc4, #d0263a);
+}
+.ap-cor-custom input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    pointer-events: auto;
+    border: 0;
+    padding: 0;
+}
+
+/* Controles segmentados (tamanho do texto, densidade) */
+.ap-segmento {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 3px;
+    padding: 3px;
+    background: var(--atlas-surface-2);
+    border: 1px solid var(--atlas-border);
+    border-radius: var(--atlas-radius);
+}
+.ap-segmento label { margin: 0; position: relative; cursor: pointer; }
+.ap-segmento input { position: absolute; opacity: 0; pointer-events: none; }
+.ap-segmento span {
+    display: block;
+    text-align: center;
+    padding: .38rem .3rem;
+    border-radius: var(--atlas-radius-sm);
+    font-weight: 560;
+    font-size: .88rem;
+    color: var(--atlas-muted);
+    transition: background-color .15s, color .15s;
+}
+.ap-segmento label:hover span { color: var(--atlas-text); }
+.ap-segmento input:checked + span {
+    background: var(--atlas-surface);
+    color: var(--atlas-text);
+    box-shadow: var(--atlas-shadow);
+}
+.ap-segmento input:focus-visible + span { outline: 2px solid var(--atlas-accent); outline-offset: 1px; }
+
+.ap-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--atlas-border);
+}
+.ap-status { font-size: .85rem; color: var(--atlas-muted); display: inline-flex; align-items: center; gap: .35rem; }
+.ap-status[data-estado="salvo"] i { color: var(--bs-success); }
+.ap-status[data-estado="erro"] { color: var(--bs-danger); }
+
+/* --------------------------------------------------------------------------
+   Aviso do mês de conscientização
+   -------------------------------------------------------------------------- */
+.campanha-modal .modal-content { overflow: hidden; }
+.campanha-faixa {
+    position: relative;
+    isolation: isolate;
+    padding: 1.6rem 1.6rem 1.3rem;
+    background: var(--camp-cor);
+    color: var(--camp-texto);
+}
+.campanha-faixa::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("../images/contorno-alto.svg") right -120px center / auto 170% no-repeat;
+    opacity: .22;
+}
+.campanha-faixa.campanha-faixa-clara::after { filter: invert(1); opacity: .18; }
+.campanha-faixa .btn-close { position: absolute; top: 1rem; right: 1rem; }
+.campanha-laco { font-size: 2rem; line-height: 1; margin-bottom: .6rem; display: block; }
+.campanha-faixa h2 {
+    font-size: clamp(1.6rem, 4vw, 2.1rem);
+    font-stretch: 118%;
+    font-weight: 760;
+    margin: 0 0 .2rem;
+    color: inherit;
+}
+.campanha-faixa p { margin: 0; font-weight: 520; opacity: .92; }
+.campanha-corpo { padding: 1.3rem 1.6rem .4rem; }
+.campanha-corpo p { max-width: 60ch; line-height: 1.55; }
+.campanha-ajuda {
+    display: flex;
+    gap: .6rem;
+    align-items: flex-start;
+    padding: .75rem .9rem;
+    border-radius: var(--atlas-radius);
+    background: var(--atlas-surface-2);
+    border: 1px solid var(--atlas-border);
+    font-weight: 540;
+}
+.campanha-ajuda i { margin-top: .15rem; color: var(--camp-destaque); }
+
+/* --------------------------------------------------------------------------
+   11. Movimento reduzido
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}

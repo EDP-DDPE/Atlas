@@ -458,6 +458,31 @@ pip install pytest pytest-flask
 pytest
 ```
 
+## 🎨 Temas e aparência
+
+Cada usuário escolhe como quer ver o Atlas no painel **Aparência** (ícone de meio círculo na barra superior, no menu do usuário ou no rodapé):
+
+- **Tema:** Sortido (padrão: um tema diferente a cada página), Automático (segue o modo claro/escuro do Windows), Claro, Noturno, Grafite, Renovável e Alto contraste.
+- **Cor de destaque:** a cor do tema, seis sugestões ou qualquer outra cor.
+- **Tamanho do texto** e **densidade** (a compacta mostra mais linhas nas tabelas).
+
+**Meses de conscientização:** em Janeiro Branco, Abril Azul, Maio Amarelo, Junho Vermelho, Agosto Lilás, Setembro Amarelo, Outubro Rosa, Novembro Azul e Dezembro Vermelho o Atlas usa as cores da campanha para todos, até o usuário trocar de tema durante o mês. Na página inicial abre um aviso sobre a causa, com "Não abrir novamente" por usuário. Textos e meses ficam em `CAMPANHAS`, em `app/preferencias/routes.py`.
+
+A escolha é salva por matrícula no servidor, em `data/aparencia_prefs.json` (não versionado, como `novidades_prefs.json`), e vale em qualquer computador. O navegador guarda uma cópia para a tela de login abrir no mesmo tema.
+
+Arquivos:
+
+| Arquivo | Papel |
+|---|---|
+| `app/preferencias/routes.py` | catálogo de temas, validação e rotas `GET/POST/DELETE /preferencias/aparencia` |
+| `app/main/static/css/atlas-theme.css` | cores de cada tema, ajustes do Bootstrap/Select2 e o painel |
+| `app/main/static/js/atlas-theme.js` | aplica a escolha na hora e salva |
+| `app/templates/_painel_aparencia.html` | o painel |
+
+**Telas novas:** use as variáveis do tema em vez de cores fixas, por exemplo `var(--atlas-surface)` (fundo de cartão), `var(--atlas-surface-2)` (fundo alternado), `var(--atlas-border)`, `var(--atlas-text)`, `var(--atlas-muted)` e `var(--atlas-accent)` (botões e links). Classes do Bootstrap como `card`, `table`, `btn-primary` e `bg-light` já seguem o tema.
+
+**Novo tema:** adicione o item em `TEMAS` (em `preferencias/routes.py`) e um bloco `:root[data-tema="<id>"]` com os tokens `--atlas-*` em `atlas-theme.css`.
+
 ## 🔧 Troubleshooting
 
 ### Problemas Comuns

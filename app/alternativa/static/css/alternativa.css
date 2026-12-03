@@ -166,5 +166,5 @@ textarea {
 
 .readonly * {
     pointer-events: none !important;
-    background-color: #f7f7f7;
+    background-color: var(--atlas-surface-2);
 }
