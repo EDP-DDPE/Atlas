@@ -327,6 +327,29 @@ CREATE TABLE "atlas"."alternativas"(
 ALTER TABLE "atlas"."alternativas" ADD CONSTRAINT "atlas_alternativas_id_alternativa_primary" PRIMARY KEY("id_alternativa");
 GO
 
+CREATE TABLE "atlas"."planner_importacoes"(
+    "id_importacao" BIGINT IDENTITY(1,1) NOT NULL,
+    "id_tarefa_planner" VARCHAR(100) NOT NULL,   -- id da tarefa no Planner (único)
+    "id_plano" VARCHAR(100) NOT NULL,
+    "tipo_viab" VARCHAR(100) NOT NULL,           -- Orçamento Estimado / Orçamento de Conexão
+    "bucket" VARCHAR(255) NULL,
+    "titulo" VARCHAR(500) NULL,
+    "protocolo" BIGINT NULL,
+    "status" VARCHAR(20) NOT NULL DEFAULT 'processando',
+    "mensagem" TEXT NULL,
+    "dados_ia" TEXT NULL,                        -- JSON extraído pela IA
+    "pasta_anexos" VARCHAR(500) NULL,
+    "tentativas" INT NOT NULL DEFAULT 0,
+    "id_estudo" BIGINT NULL,
+    "data_importacao" DATETIME NOT NULL DEFAULT GETDATE(),
+    "data_atualizacao" DATETIME NOT NULL DEFAULT GETDATE()
+);
+ALTER TABLE "atlas"."planner_importacoes" ADD CONSTRAINT "atlas_planner_importacoes_id_importacao_primary" PRIMARY KEY("id_importacao");
+CREATE UNIQUE INDEX "ux_planner_importacoes_tarefa" ON "atlas"."planner_importacoes"("id_tarefa_planner");
+CREATE INDEX "ix_planner_importacoes_status" ON "atlas"."planner_importacoes"("status");
+CREATE INDEX "ix_planner_importacoes_protocolo" ON "atlas"."planner_importacoes"("protocolo");
+GO
+
 CREATE TABLE "atlas"."obras"(
     "id_obra" BIGINT IDENTITY(1,1) NOT NULL,
     "quantidade" DECIMAL(10,3) NOT NULL,
@@ -383,6 +406,7 @@ ALTER TABLE "atlas"."alternativas" ADD CONSTRAINT "atlas_alternativas_id_k_forei
 ALTER TABLE "atlas"."obras" ADD CONSTRAINT "atlas_obras_id_regional_foreign" FOREIGN KEY("id_regional") REFERENCES "atlas"."regionais"("id_regional");
 ALTER TABLE "atlas"."obras" ADD CONSTRAINT "atlas_obras_id_kit_foreign" FOREIGN KEY("id_kit") REFERENCES "atlas"."kits"("id_kit");
 ALTER TABLE "atlas"."obras" ADD CONSTRAINT "atlas_obras_id_alternativa_foreign" FOREIGN KEY("id_alternativa") REFERENCES "atlas"."alternativas"("id_alternativa");
+ALTER TABLE "atlas"."planner_importacoes" ADD CONSTRAINT "atlas_planner_importacoes_id_estudo_foreign" FOREIGN KEY("id_estudo") REFERENCES "atlas"."estudos"("id_estudo") ON DELETE SET NULL;
 
 ALTER TABLE "atlas"."doc_padronizados" ADD CONSTRAINT "atlas_doc_padronizados_id_tipo_solicitacao_foreign" FOREIGN KEY("id_tipo_solicitacao") REFERENCES "atlas"."tipo_solicitacao"("id_tipo_solicitacao");
 GO

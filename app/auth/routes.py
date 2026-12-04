@@ -77,6 +77,19 @@ def create_auth_blueprint(redirect_path="/auth/callback"):
             print(f"[DEBUG] Erro ao gerar URL de auth: {e}")
             return f"Erro ao iniciar login: {str(e)}", 500
 
+    @auth_bp.route("/autorizar-planner")
+    def autorizar_planner():
+        """Consentimento incremental para a importação do Planner: pede ao
+        usuário, só quando ele vai importar, os escopos delegados de leitura
+        do Planner e dos anexos. O login comum continua só com User.Read."""
+        from app.planner.graph import escopos_planner
+        if "user" not in session:
+            return redirect(url_for("auth.login"))
+        session.pop("last_processed_code", None)
+        session["pos_login"] = url_for("planner.importacoes")
+        escopos = list(dict.fromkeys(list(current_app.config["AUTH_SCOPES"]) + escopos_planner()))
+        return redirect(_auth_url(escopos))
+
     @auth_bp.route("/logout")
     def logout():
         cfg = current_app.config
@@ -181,7 +194,11 @@ def create_auth_blueprint(redirect_path="/auth/callback"):
             except Exception:
                 pass
 
-            return redirect(url_for("main.home"))
+            destino = session.pop("pos_login", None)
+            # só caminhos internos (evita redirecionamento aberto)
+            if not destino or not destino.startswith("/") or destino.startswith("//"):
+                destino = url_for("main.home")
+            return redirect(destino)
 
         except ValueError as e:
             error_msg = str(e)

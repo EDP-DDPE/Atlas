@@ -116,6 +116,41 @@ SECRET_KEY=sua-chave-secreta-aqui
 FLASK_DEBUG=false
 ```
 
+### Importação de estudos dos Planners
+
+O Atlas lê os Planners **Orçamento Estimado** (bucket *Notas em Aberto*) e
+**Orçamento de Conexão** (bucket *2ª Etapa - Planejamento da Expansão*), baixa
+e deszipa os anexos de cada tarefa, usa a IA (mesmo gateway do cadastro por IA,
+`LLM_URL`/`LLM_TOKEN`) para extrair os dados e cria o estudo com os anexos.
+Tela: **Estudos > Importações do Planner** (botão *Importar do Planner*).
+
+- A importação usa a conta de quem clica (permissões **delegadas**, sem admin):
+  entram todas as tarefas do bucket nos Planners de que a pessoa é membro, não
+  só as atribuídas a ela. Na primeira vez a Microsoft pede para a pessoa
+  autorizar a leitura do Planner. O estudo sai com ela como criadora.
+- Uma tarefa nunca gera dois estudos: o id da tarefa fica em
+  `atlas.planner_importacoes` (ela mantém o id quando muda de bucket e volta),
+  e vale para todos os usuários. Se já existir estudo do mesmo tipo com o mesmo
+  protocolo (Nota/OV), a tarefa só é ligada a ele.
+- Faltando dado obrigatório (município, classificação, tensão), a tarefa fica
+  *Aguardando revisão*: **Revisar** abre o cadastro pré-preenchido com os anexos.
+- Rodar antes `sql_files/create_planner_importacoes.sql`.
+
+**App Registration (permissões delegadas, sem consentimento de admin):**
+`Tasks.Read` (planos e tarefas) e `Files.Read.All` (baixar os anexos, que são
+links do SharePoint). Sem `Files.Read.All`, use `PLANNER_SCOPES=Tasks.Read`: os
+estudos são criados e a observação lista os anexos para anexar à mão.
+
+```env
+# opcionais: por padrão os planos são achados pelo nome entre os do usuário
+# PLANNER_ESTIMADO_NOME=Orçamento Estimado
+# PLANNER_CONEXAO_NOME=Orçamento de Conexão
+# PLANNER_ESTIMADO_PLAN_ID= / PLANNER_CONEXAO_PLAN_ID=   (fixa o id do plano)
+# PLANNER_ESTIMADO_BUCKET=Notas em Aberto
+# PLANNER_CONEXAO_BUCKET=2ª Etapa - Planejamento da Expansão
+# PLANNER_SCOPES=Tasks.Read Files.Read.All
+```
+
 ### Configurações Avançadas
 
 ```env
