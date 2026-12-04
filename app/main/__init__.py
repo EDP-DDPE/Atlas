@@ -259,19 +259,8 @@ def create_app():
     # via wsgi.py) o aquecimento é disparado lá, onde a var não existe.
     if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         aquecer_circuitos()
-        iniciar_agendador_planner(app)
 
     return app
-
-
-def iniciar_agendador_planner(app):
-    """Sincronização periódica dos Planners (mesma regra do aquecimento:
-    filho do reloader em debug, wsgi.py em produção)."""
-    from app.planner.importador import iniciar_agendador
-    try:
-        iniciar_agendador(app)
-    except Exception:
-        app.logger.exception("Planner: não consegui iniciar o agendador")
 
 
 def aquecer_circuitos():

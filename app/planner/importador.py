@@ -33,7 +33,7 @@ from werkzeug.utils import secure_filename
 from app.models import (db, Anexo, Estudo, Municipio, PlannerImportacao, RespRegiao,
                         Tensao, TipoSolicitacao, Usuario, Empresa, agora_sp)
 from app.planner.arquivos import deszipar, extensao, extrair_texto, nome_livre
-from app.planner.graph import GraphErro, GraphPlanner
+from app.planner.graph import GraphErro
 
 log = logging.getLogger(__name__)
 
@@ -47,9 +47,9 @@ STATUS_FINAIS = {"criado", "vinculado", "pendente", "ignorado"}
 
 
 def _planos():
-    """Os dois Planners. Cada um é localizado pelo id do plano
-    (PLANNER_<X>_PLAN_ID) ou, sem ele, pelo nome dentro do grupo do Microsoft
-    365 (PLANNER_<X>_GROUP_ID, ou PLANNER_GROUP_ID comum aos dois)."""
+    """Os dois Planners. Por padrão cada um é achado pelo nome entre os planos
+    do usuário que clicou em importar; PLANNER_<X>_PLAN_ID fixa o id e
+    PLANNER_<X>_GROUP_ID procura só dentro daquele grupo."""
     grupo = os.getenv("PLANNER_GROUP_ID")
     return [
         {
@@ -73,7 +73,7 @@ def _planos():
 
 
 def planos_configurados():
-    return [p for p in _planos() if p["plan_id"] or p["group_id"]]
+    return [p for p in _planos() if p["plan_id"] or p["nome"]]
 
 
 # ---------------------------------------------------------------------------
@@ -202,20 +202,6 @@ def resolver_resp_regiao(id_regional):
             .first())
 
 
-def usuario_importacao(usuario=None, resp=None):
-    """Quem aparece como criador do estudo: quem clicou em "Sincronizar";
-    na execução agendada, o usuário de PLANNER_MATRICULA_IMPORTACAO; sem ele,
-    o responsável da região."""
-    if usuario is not None:
-        return usuario
-    matricula = os.getenv("PLANNER_MATRICULA_IMPORTACAO")
-    if matricula:
-        u = Usuario.query.filter_by(matricula=matricula.strip()).first()
-        if u:
-            return u
-    return resp.usuario if resp is not None else None
-
-
 def estudo_existente(protocolo, tipo_viab):
     """Estudo já cadastrado para o mesmo processo e o mesmo tipo de
     orçamento (a Nota do Estimado e a OV da Conexão são estudos distintos)."""
@@ -251,9 +237,10 @@ def montar_estudo(dados, tarefa, plano, usuario=None, hoje=None):
         faltando.append("tensão de conexão")
 
     resp = resolver_resp_regiao(m.id_regional if m else None)
-    criador = usuario_importacao(usuario, resp)
+    # Criador do estudo: quem clicou em importar.
+    criador = usuario
     if criador is None:
-        faltando.append("usuário da importação (PLANNER_MATRICULA_IMPORTACAO)")
+        faltando.append("usuário da importação")
 
     # Datas: todas são obrigatórias no banco. O que a tarefa/IA não trouxer
     # é estimado e fica anotado na observação para o engenheiro conferir.
@@ -361,8 +348,10 @@ def _baixar_anexos(graph, detalhes, pasta):
             graph.baixar_referencia(url, destino, MAX_ANEXO_BYTES)
         except GraphErro as e:
             if e.status in (401, 403):
-                raise           # permissão: vale para todas as tarefas
-            avisos.append(f"{alias}: não baixado ({e})")
+                # Sem Files.Read.All ou sem acesso ao arquivo: segue sem ele.
+                avisos.append(f"{alias}: sem permissão para baixar, anexe à mão")
+            else:
+                avisos.append(f"{alias}: não baixado ({e})")
             continue
         if extensao(destino) == "zip":
             extraidos, avisos_zip = deszipar(destino, pasta)
@@ -578,8 +567,10 @@ def processar_tarefa(tarefa, plano, bucket_nome, graph, agente, usuario=None):
             return "pendente"
 
         estudo = criar_estudo(campos, anexaveis)
-        _finalizar(imp, "criado", f"Estudo {estudo.num_doc} criado com "
-                                  f"{len(anexaveis)} anexo(s).", id_estudo=estudo.id_estudo)
+        mensagem = f"Estudo {estudo.num_doc} criado com {len(anexaveis)} anexo(s)."
+        if any("sem permissão" in a for a in avisos):
+            mensagem += " Alguns anexos não puderam ser baixados; veja a observação do estudo."
+        _finalizar(imp, "criado", mensagem, id_estudo=estudo.id_estudo)
         shutil.rmtree(pasta, ignore_errors=True)
         return "criado"
 
@@ -616,10 +607,13 @@ def _resolver_plano(graph, plano):
     if plano["plan_id"]:
         return plano["plan_id"]
     alvo = normalizar(plano["nome"])
-    for p in graph.planos_do_grupo(plano["group_id"]):
+    planos = (graph.planos_do_grupo(plano["group_id"]) if plano["group_id"]
+              else graph.meus_planos())
+    for p in planos:
         if normalizar(p.get("title")) == alvo:
             return p["id"]
-    raise GraphErro(f"Plano \"{plano['nome']}\" não encontrado no grupo {plano['group_id']}.")
+    raise GraphErro(f"Você não tem acesso ao Planner \"{plano['nome']}\" "
+                    "(é preciso ser membro do grupo do plano).")
 
 
 def _bucket(graph, plan_id, nome):
@@ -635,21 +629,20 @@ def _bucket(graph, plan_id, nome):
 _execucao = threading.Lock()
 
 
-def sincronizar(usuario=None, graph=None, agente=None):
-    """Roda a importação nos planos configurados. Devolve um resumo:
+def sincronizar(usuario, graph, agente=None):
+    """Roda a importação nos planos configurados, com o acesso ao Graph de
+    `usuario` (quem clicou em importar). Devolve um resumo:
     {"planos": [{"plano", "tarefas", "criado", ..., "erro_plano"}], "executou": bool}.
     Uma execução por processo: se já houver uma em andamento, sai sem fazer nada."""
     if not _execucao.acquire(blocking=False):
         return {"executou": False, "mensagem": "Já há uma sincronização em andamento.",
                 "planos": []}
     try:
-        graph = graph or GraphPlanner()
         agente = agente or agente_padrao()
         resumo = {"executou": True, "planos": []}
         planos = planos_configurados()
         if not planos:
-            resumo["mensagem"] = ("Nenhum Planner configurado. Defina PLANNER_ESTIMADO_PLAN_ID "
-                                  "e PLANNER_CONEXAO_PLAN_ID (ou PLANNER_GROUP_ID) no .env.")
+            resumo["mensagem"] = "Nenhum Planner configurado."
             return resumo
 
         for plano in planos:
@@ -676,47 +669,3 @@ def sincronizar(usuario=None, graph=None, agente=None):
         return resumo
     finally:
         _execucao.release()
-
-
-# ---------------------------------------------------------------------------
-# agendamento
-# ---------------------------------------------------------------------------
-
-_agendador_iniciado = False
-
-
-def iniciar_agendador(app):
-    """Thread de fundo que sincroniza a cada PLANNER_SYNC_INTERVALO_MIN
-    minutos (padrão 30; 0 desliga). Só sobe se algum Planner estiver
-    configurado. Chamar uma vez por processo (wsgi.py / filho do reloader)."""
-    global _agendador_iniciado
-    try:
-        intervalo = float(os.getenv("PLANNER_SYNC_INTERVALO_MIN", "30"))
-    except ValueError:
-        intervalo = 30
-    if _agendador_iniciado or intervalo <= 0 or app.config.get("TESTING"):
-        return False
-    with app.app_context():
-        if not planos_configurados():
-            return False
-    _agendador_iniciado = True
-    parar = threading.Event()
-
-    def loop():
-        # Espera um pouco no início para não competir com o startup.
-        if parar.wait(60):
-            return
-        while True:
-            with app.app_context():
-                try:
-                    sincronizar()
-                except Exception:
-                    log.exception("Planner: falha na sincronização agendada")
-                finally:
-                    db.session.remove()
-            if parar.wait(intervalo * 60):
-                return
-
-    threading.Thread(target=loop, daemon=True, name="planner-sync").start()
-    log.info("Planner: sincronização agendada a cada %s min", intervalo)
-    return True

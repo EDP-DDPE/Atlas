@@ -87,6 +87,12 @@ class FakeAgente:
         return dict(base)
 
 
+def _sync(graph, agente):
+    """Importação feita pelo engenheiro do fixture (quem clicou)."""
+    usuario = Usuario.query.filter_by(matricula="planner01").one()
+    return importador.sincronizar(usuario, graph, agente)
+
+
 def _tarefa(task_id, titulo, **kw):
     t = {"id": task_id, "title": titulo, "bucketId": BUCKET_ID,
          "createdDateTime": "2026-11-21T10:00:00Z", "dueDateTime": None,
@@ -101,8 +107,9 @@ def ambiente(app, tmp_path, monkeypatch):
     solicitação que a IA devolve. Limpa tudo no fim."""
     monkeypatch.setenv("PLANNER_ESTIMADO_PLAN_ID", PLAN_ID)
     monkeypatch.delenv("PLANNER_CONEXAO_PLAN_ID", raising=False)
+    monkeypatch.delenv("PLANNER_ESTIMADO_GROUP_ID", raising=False)
     monkeypatch.delenv("PLANNER_GROUP_ID", raising=False)
-    monkeypatch.delenv("PLANNER_MATRICULA_IMPORTACAO", raising=False)
+    monkeypatch.setenv("PLANNER_CONEXAO_NOME", "")      # só o Estimado nos testes
     antigo = app.config.get("UPLOAD_FOLDER")
     app.config["UPLOAD_FOLDER"] = str(tmp_path)
 
@@ -198,7 +205,7 @@ def test_cria_estudo_com_anexos_deszipados(app, ambiente):
                                             "leiame.exe": b"MZ"}),
                        URL_PDF: b"%PDF-1.4"}})
     with app.app_context():
-        resumo = importador.sincronizar(graph=graph, agente=FakeAgente())
+        resumo = _sync(graph=graph, agente=FakeAgente())
         r = resumo["planos"][0]
         assert r["criado"] == 1 and r["erro"] == 0, (resumo, [(i.status, i.mensagem) for i in PlannerImportacao.query.all()])
 
@@ -208,7 +215,7 @@ def test_cria_estudo_com_anexos_deszipados(app, ambiente):
         assert estudo.protocolo == 45000000001
         assert estudo.tipo_solicitacao.viabilidade == "Orçamento Estimado"
         assert estudo.municipio.municipio == "SÃO JOSÉ DOS CAMPOS"
-        assert estudo.criado_por.matricula == "planner01"     # responsável da região
+        assert estudo.criado_por.matricula == "planner01"     # quem importou
         assert estudo.id_tensao is not None
         assert "Importado automaticamente do Planner" in estudo.observacao
         assert "leiame.exe" in estudo.observacao          # avisado, não anexado
@@ -224,15 +231,15 @@ def test_nao_duplica_quando_tarefa_volta_ao_bucket(app, ambiente):
     graph = FakeGraph([tarefa])
     agente = FakeAgente()
     with app.app_context():
-        importador.sincronizar(graph=graph, agente=agente)
+        _sync(graph=graph, agente=agente)
         assert Estudo.query.filter_by(protocolo=45000000002).count() == 1
 
         # sai do bucket...
         graph.tarefas = []
-        importador.sincronizar(graph=graph, agente=agente)
+        _sync(graph=graph, agente=agente)
         # ...e volta, com o mesmo id
         graph.tarefas = [tarefa]
-        resumo = importador.sincronizar(graph=graph, agente=agente)
+        resumo = _sync(graph=graph, agente=agente)
 
         assert resumo["planos"][0]["ja_importadas"] == 1
         assert Estudo.query.filter_by(protocolo=45000000002).count() == 1
@@ -241,12 +248,12 @@ def test_nao_duplica_quando_tarefa_volta_ao_bucket(app, ambiente):
 
 def test_vincula_estudo_existente_pelo_protocolo(app, ambiente):
     with app.app_context():
-        importador.sincronizar(graph=FakeGraph([_tarefa("t3", "Nota 45000000003")]),
+        _sync(graph=FakeGraph([_tarefa("t3", "Nota 45000000003")]),
                                agente=FakeAgente())
         # tarefa recriada no Planner (id novo) para o mesmo processo
         graph = FakeGraph([_tarefa("t3-novo", "Nota 45000000003 (reaberta)")])
         agente = FakeAgente()
-        resumo = importador.sincronizar(graph=graph, agente=agente)
+        resumo = _sync(graph=graph, agente=agente)
 
         assert resumo["planos"][0]["vinculado"] == 1
         assert Estudo.query.filter_by(protocolo=45000000003).count() == 1
@@ -255,7 +262,7 @@ def test_vincula_estudo_existente_pelo_protocolo(app, ambiente):
 
 def test_tarefa_sem_municipio_fica_pendente(app, ambiente):
     with app.app_context():
-        resumo = importador.sincronizar(
+        resumo = _sync(
             graph=FakeGraph([_tarefa("t4", "Nota 45000000004")],
                             anexos={"t4": {URL_PDF: b"%PDF-1.4"}}),
             agente=FakeAgente({"municipio": "Cidade Inexistente"}))
@@ -268,7 +275,7 @@ def test_tarefa_sem_municipio_fica_pendente(app, ambiente):
 
 def test_tarefa_concluida_e_ignorada(app, ambiente):
     with app.app_context():
-        resumo = importador.sincronizar(
+        resumo = _sync(
             graph=FakeGraph([_tarefa("t5", "Nota 45000000005", percentComplete=100)]),
             agente=FakeAgente())
         assert resumo["planos"][0]["tarefas"] == 0
@@ -282,11 +289,11 @@ def test_falha_da_ia_vira_erro_e_tenta_de_novo(app, ambiente):
 
     graph = FakeGraph([_tarefa("t6", "Nota 45000000006")])
     with app.app_context():
-        importador.sincronizar(graph=graph, agente=AgenteQueFalha())
+        _sync(graph=graph, agente=AgenteQueFalha())
         imp = PlannerImportacao.query.filter_by(id_tarefa_planner="t6").one()
         assert imp.status == "erro" and "gateway" in imp.mensagem
 
-        resumo = importador.sincronizar(graph=graph, agente=FakeAgente())
+        resumo = _sync(graph=graph, agente=FakeAgente())
         assert resumo["planos"][0]["criado"] == 1
         imp = PlannerImportacao.query.filter_by(id_tarefa_planner="t6").one()
         assert imp.status == "criado" and imp.tentativas == 2
@@ -294,23 +301,41 @@ def test_falha_da_ia_vira_erro_e_tenta_de_novo(app, ambiente):
 
 def test_bucket_inexistente_e_permissao_negada_aparecem_no_resumo(app, ambiente):
     with app.app_context():
-        resumo = importador.sincronizar(
+        resumo = _sync(
             graph=FakeGraph([], buckets=[{"id": "x", "name": "Outro"}]), agente=FakeAgente())
         assert "Notas em Aberto" in resumo["planos"][0]["erro_plano"]
         assert "Outro" in resumo["planos"][0]["erro_plano"]
 
-        resumo = importador.sincronizar(
+        resumo = _sync(
             graph=FakeGraph([], falha=GraphErro("Graph 403", 403)), agente=FakeAgente())
         assert "403" in resumo["planos"][0]["erro_plano"]
 
 
-def test_sem_planner_configurado(app, monkeypatch):
-    monkeypatch.delenv("PLANNER_ESTIMADO_PLAN_ID", raising=False)
-    monkeypatch.delenv("PLANNER_CONEXAO_PLAN_ID", raising=False)
-    monkeypatch.delenv("PLANNER_GROUP_ID", raising=False)
-    with app.app_context():
-        resumo = importador.sincronizar(graph=FakeGraph([]), agente=FakeAgente())
-        assert resumo["planos"] == [] and "configurado" in resumo["mensagem"]
+def test_plano_achado_pelo_nome_entre_os_do_usuario(app, ambiente, monkeypatch):
+    monkeypatch.delenv("PLANNER_ESTIMADO_PLAN_ID")
+    graph = FakeGraph([_tarefa("t10", "Nota 45000000010")])
+    graph.meus_planos = lambda: [{"id": "outro", "title": "Outro plano"},
+                                 {"id": PLAN_ID, "title": "Orcamento estimado"}]
+    resumo = _sync(graph, FakeAgente())
+    assert resumo["planos"][0]["criado"] == 1, resumo
+
+    graph.meus_planos = lambda: []      # usuário não é membro do grupo do plano
+    resumo = _sync(graph, FakeAgente())
+    assert "não tem acesso" in resumo["planos"][0]["erro_plano"]
+
+
+def test_anexo_sem_permissao_nao_impede_o_estudo(app, ambiente):
+    class GraphSemArquivos(FakeGraph):
+        def baixar_referencia(self, url, destino, limite_bytes=None):
+            raise GraphErro("Graph 403", 403)
+
+    graph = GraphSemArquivos([_tarefa("t11", "Nota 45000000011")],
+                             anexos={"t11": {URL_PDF: b"%PDF-1.4"}})
+    resumo = _sync(graph, FakeAgente())
+    assert resumo["planos"][0]["criado"] == 1
+    imp = PlannerImportacao.query.filter_by(id_tarefa_planner="t11").one()
+    assert "não puderam ser baixados" in imp.mensagem
+    assert "carta.pdf: sem permissão" in imp.estudo.observacao
 
 
 # ---------------------------------------------------------------------------
@@ -327,7 +352,7 @@ def test_tela_de_importacoes(auth_client, ambiente):
 def test_revisar_pendente_abre_cadastro_com_anexos(app, auth_client, ambiente):
     client, _ = auth_client
     with app.app_context():
-        importador.sincronizar(
+        _sync(
             graph=FakeGraph([_tarefa("t7", "Nota 45000000007")],
                             anexos={"t7": {URL_PDF: b"%PDF-1.4"}}),
             agente=FakeAgente({"municipio": "Desconhecida", "tensao_kv": 0}))
@@ -355,9 +380,8 @@ def test_ignorar_e_reprocessar(app, auth_client, ambiente):
         db.session.commit()
         id_imp = imp.id_importacao
 
-    with patch("app.planner.routes._rodar_em_segundo_plano") as rodar:
-        r = client.post(f"/planner/importacoes/{id_imp}/reprocessar")
-        assert r.status_code == 200 and rodar.called
+    r = client.post(f"/planner/importacoes/{id_imp}/reprocessar")
+    assert r.status_code == 200
     with app.app_context():
         assert db.session.get(PlannerImportacao, id_imp).tentativas == 0
 
@@ -369,6 +393,35 @@ def test_ignorar_e_reprocessar(app, auth_client, ambiente):
     assert client.post(f"/planner/importacoes/{id_imp}/reprocessar").status_code == 400
 
 
+def test_importar_sem_autorizacao_do_planner_pede_consentimento(auth_client, ambiente):
+    client, _ = auth_client
+    with client.session_transaction() as sess:
+        sess.pop("refresh_token", None)
+    r = client.post("/planner/sincronizar")
+    assert r.status_code == 401
+    assert r.get_json()["autorizar"].endswith("/auth/autorizar-planner")
+
+
+def test_importar_com_token_roda_em_segundo_plano(auth_client, ambiente):
+    client, _ = auth_client
+    with patch("app.planner.routes.TokenUsuario.renovar", return_value="tok"), \
+            patch("app.planner.routes._rodar_em_segundo_plano") as rodar:
+        r = client.post("/planner/sincronizar")
+    assert r.status_code == 202 and rodar.called
+
+
+def test_autorizar_planner_pede_escopos_delegados(auth_client):
+    client, _ = auth_client
+    with patch("app.auth.routes.msal.ConfidentialClientApplication") as msal_app:
+        msal_app.return_value.initiate_auth_code_flow.return_value = {"auth_uri": "https://login/x"}
+        r = client.get("/auth/autorizar-planner")
+        escopos = msal_app.return_value.initiate_auth_code_flow.call_args.kwargs["scopes"]
+    assert r.status_code == 302 and r.headers["Location"] == "https://login/x"
+    assert {"User.Read", "Tasks.Read", "Files.Read.All"} <= set(escopos)
+    with client.session_transaction() as sess:
+        assert sess["pos_login"] == "/planner/importacoes"
+
+
 def test_sincronizar_sem_permissao(auth_client_no_perm):
     client, _ = auth_client_no_perm
     r = client.post("/planner/sincronizar")
@@ -378,7 +431,7 @@ def test_sincronizar_sem_permissao(auth_client_no_perm):
 def test_salvar_cadastro_revisado_liga_tarefa_ao_estudo(app, auth_client, ambiente):
     client, _ = auth_client
     with app.app_context():
-        importador.sincronizar(
+        _sync(
             graph=FakeGraph([_tarefa("t9", "Nota 45000000009")],
                             anexos={"t9": {URL_PDF: b"%PDF-1.4"}}),
             agente=FakeAgente({"tensao_kv": 0}))

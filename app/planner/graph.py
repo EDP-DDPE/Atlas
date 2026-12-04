@@ -1,17 +1,15 @@
 """Cliente mínimo do Microsoft Graph para ler os Planners de orçamento.
 
-Diferente do login do Atlas (delegado, escopo User.Read), a importação roda
-em segundo plano, sem usuário: usa o fluxo client credentials (permissões de
-APLICATIVO no App Registration). Permissões necessárias, todas com
-consentimento de administrador do tenant:
+A importação usa o login do próprio usuário (permissões DELEGADAS, sem
+consentimento de administrador). Ela enxerga o que o usuário enxerga no
+Planner: todos os planos dos grupos de que ele é membro, com todas as
+tarefas, não só as atribuídas a ele.
 
-- Tasks.Read.All   : ler planos, buckets, tarefas e detalhes das tarefas.
-- Files.Read.All   : baixar os anexos (no Planner o anexo é um link para um
-                     arquivo do SharePoint/OneDrive do grupo).
-                     Sites.Read.All também serve.
-- Group.Read.All   : só se o plano for localizado pelo nome dentro do grupo
-                     (PLANNER_*_GROUP_ID). Com o id do plano configurado
-                     (PLANNER_*_PLAN_ID) não é necessária.
+Permissões delegadas no App Registration:
+- Tasks.Read      : planos, buckets, tarefas e detalhes (obrigatória).
+- Files.Read.All  : baixar os anexos, que no Planner são links para arquivos
+                    do SharePoint do grupo. Sem ela a importação continua e
+                    avisa que os anexos não foram baixados.
 """
 
 import base64
@@ -24,7 +22,11 @@ import msal
 import requests
 
 GRAPH = "https://graph.microsoft.com/v1.0"
-ESCOPO_APP = ["https://graph.microsoft.com/.default"]
+
+
+def escopos_planner():
+    """Escopos pedidos ao usuário para importar (PLANNER_SCOPES no .env)."""
+    return (os.getenv("PLANNER_SCOPES") or "Tasks.Read Files.Read.All").split()
 
 
 class GraphErro(RuntimeError):
@@ -35,42 +37,55 @@ class GraphErro(RuntimeError):
         self.status = status
 
 
-def _cfg(nome, padrao=None):
-    return os.getenv(nome) or padrao
+class TokenUsuario:
+    """Token delegado renovado pelo refresh token do login.
+
+    A sincronização roda numa thread e pode passar de uma hora (cada tarefa
+    passa pela IA), mais que a validade do access token: por isso o token é
+    renovado a cada 40 minutos.
+    """
+
+    RENOVAR_APOS = 40 * 60
+
+    def __init__(self, client_id, client_secret, authority, refresh_token, escopos=None):
+        self._cfg = (client_id, client_secret, authority)
+        self._app = None            # criado na primeira renovação
+        self._refresh = refresh_token
+        self._escopos = escopos or escopos_planner()
+        self._token = None
+        self._obtido = 0
+        self._lock = threading.Lock()
+
+    def renovar(self):
+        """Pede um token novo. Levanta GraphErro(status=401) se o usuário
+        ainda não autorizou o acesso ao Planner ou a sessão expirou."""
+        if not self._refresh:
+            raise GraphErro("Sessão sem refresh token; entre de novo no Atlas.", 401)
+        if self._app is None:
+            client_id, client_secret, authority = self._cfg
+            self._app = msal.ConfidentialClientApplication(
+                client_id, authority=authority, client_credential=client_secret)
+        r = self._app.acquire_token_by_refresh_token(self._refresh, scopes=self._escopos)
+        if "access_token" not in r:
+            raise GraphErro(f"{r.get('error')}: {r.get('error_description')}", 401)
+        self._token = r["access_token"]
+        self._refresh = r.get("refresh_token") or self._refresh
+        self._obtido = time.time()
+        return self._token
+
+    def __call__(self):
+        with self._lock:
+            if not self._token or time.time() - self._obtido > self.RENOVAR_APOS:
+                self.renovar()
+            return self._token
 
 
 class GraphPlanner:
-    def __init__(self, client_id=None, client_secret=None, tenant_id=None,
-                 timeout=60):
-        # Por padrão usa o mesmo App Registration do login; pode ser outro.
-        self.client_id = client_id or _cfg("PLANNER_CLIENT_ID", _cfg("CLIENT_ID"))
-        self.client_secret = client_secret or _cfg("PLANNER_CLIENT_SECRET",
-                                                   _cfg("CLIENT_SECRET"))
-        self.tenant_id = tenant_id or _cfg("PLANNER_TENANT_ID", _cfg("TENANT_ID"))
+    def __init__(self, token, timeout=60):
+        """token: string ou função sem argumentos que devolve o token."""
+        self._token = token if callable(token) else (lambda: token)
         self.timeout = timeout
-        self._app = None
-        self._lock = threading.Lock()
         self._sessao = requests.Session()
-
-    # ---------- autenticação ----------
-
-    def _token(self):
-        if not (self.client_id and self.client_secret and self.tenant_id):
-            raise GraphErro("Credenciais do Graph ausentes (CLIENT_ID, "
-                            "CLIENT_SECRET e TENANT_ID).")
-        with self._lock:
-            if self._app is None:
-                self._app = msal.ConfidentialClientApplication(
-                    self.client_id,
-                    authority=f"https://login.microsoftonline.com/{self.tenant_id}",
-                    client_credential=self.client_secret,
-                )
-            # O MSAL guarda o token em cache e só renova quando vence.
-            r = self._app.acquire_token_for_client(scopes=ESCOPO_APP)
-        if "access_token" not in r:
-            raise GraphErro("Não consegui token do Graph: "
-                            f"{r.get('error')}: {r.get('error_description')}")
-        return r["access_token"]
 
     # ---------- HTTP ----------
 
@@ -92,10 +107,6 @@ class GraphPlanner:
                     detalhe = r.json().get("error", {}).get("message", "")
                 except ValueError:
                     detalhe = r.text[:300]
-                if r.status_code in (401, 403):
-                    detalhe += (" (verifique se o App Registration tem as "
-                                "permissões de aplicativo Tasks.Read.All e "
-                                "Files.Read.All com consentimento do admin)")
                 raise GraphErro(f"Graph {r.status_code} em {url}: {detalhe}",
                                 r.status_code)
             return r
@@ -112,11 +123,12 @@ class GraphPlanner:
 
     # ---------- Planner ----------
 
+    def meus_planos(self):
+        """Planos compartilhados com o usuário (grupos de que é membro)."""
+        return self._listar("/me/planner/plans")
+
     def planos_do_grupo(self, group_id):
         return self._listar(f"/groups/{group_id}/planner/plans")
-
-    def plano(self, plan_id):
-        return self._get(f"/planner/plans/{plan_id}").json()
 
     def buckets(self, plan_id):
         return self._listar(f"/planner/plans/{plan_id}/buckets")
@@ -141,11 +153,8 @@ class GraphPlanner:
         return "u!" + b64.rstrip("=")
 
     def baixar_referencia(self, url, destino, limite_bytes=None):
-        """Baixa o arquivo de um link SharePoint/OneDrive para `destino`.
-
-        Usa /shares/{id}/driveItem/content, que aceita qualquer URL de
-        arquivo do tenant. Devolve o tamanho gravado.
-        """
+        """Baixa o arquivo de um link SharePoint/OneDrive para `destino`
+        (/shares/{id}/driveItem/content). Devolve o tamanho gravado."""
         r = self._get(f"/shares/{self._share_id(url)}/driveItem/content",
                       stream=True)
         total = 0

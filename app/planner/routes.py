@@ -1,5 +1,5 @@
-"""Tela das importações do Planner: acompanhar, sincronizar na hora, revisar
-as pendentes no cadastro, reprocessar e ignorar."""
+"""Tela das importações do Planner: importar (com a conta de quem clica),
+acompanhar, revisar as pendentes no cadastro, reprocessar e ignorar."""
 
 import json
 import threading
@@ -10,6 +10,7 @@ from flask import (Blueprint, render_template, jsonify, session, url_for, curren
 from app.auth import requires_permission
 from app.models import db, PlannerImportacao, Usuario
 from app.planner import importador
+from app.planner.graph import GraphErro, GraphPlanner, TokenUsuario
 from app.utils.activity_log import registrar_log
 
 planner_bp = Blueprint("planner", __name__, template_folder="templates")
@@ -30,12 +31,28 @@ def importacoes():
                            max_tentativas=importador.MAX_TENTATIVAS)
 
 
-def _rodar_em_segundo_plano(app, id_usuario):
+def _graph_do_usuario():
+    """Graph com o acesso delegado de quem clicou. Devolve (graph, None) ou
+    (None, resposta JSON 401 pedindo a autorização do Planner)."""
+    cfg = current_app.config
+    token = TokenUsuario(cfg["AUTH_CLIENT_ID"], cfg["AUTH_CLIENT_SECRET"],
+                         cfg["AUTH_AUTHORITY"], session.get("refresh_token"))
+    try:
+        token.renovar()     # falha já aqui se o usuário não autorizou
+    except GraphErro as e:
+        current_app.logger.info("Planner: autorização necessária (%s)", e)
+        return None, (jsonify({
+            "success": False, "autorizar": url_for("auth.autorizar_planner"),
+            "message": "Autorize o Atlas a ler o Planner com a sua conta."}), 401)
+    return GraphPlanner(token), None
+
+
+def _rodar_em_segundo_plano(app, id_usuario, graph):
     def alvo():
         with app.app_context():
             try:
-                usuario = db.session.get(Usuario, id_usuario) if id_usuario else None
-                importador.sincronizar(usuario=usuario)
+                usuario = db.session.get(Usuario, id_usuario)
+                importador.sincronizar(usuario, graph)
             except Exception:
                 current_app.logger.exception("Planner: falha na sincronização manual")
             finally:
@@ -53,12 +70,15 @@ def sincronizar():
     if importador._execucao.locked():
         return jsonify({"success": False,
                         "message": "Já há uma sincronização em andamento."}), 409
+    graph, erro = _graph_do_usuario()
+    if erro:
+        return erro
     # Cada tarefa passa pela IA e pode levar um minuto: roda em segundo plano
     # e a tela recarrega a lista.
-    _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario)
-    registrar_log("planner_sincronizar", "planner", None, "Iniciou a sincronização dos Planners")
+    _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario, graph)
+    registrar_log("planner_sincronizar", "planner", None, "Iniciou a importação dos Planners")
     return jsonify({"success": True,
-                    "message": "Sincronização iniciada. A lista atualiza sozinha."}), 202
+                    "message": "Importação iniciada. A lista atualiza sozinha."}), 202
 
 
 @planner_bp.route("/planner/status", methods=["GET"])
@@ -105,7 +125,7 @@ def revisar(id):
 @planner_bp.route("/planner/importacoes/<int:id>/reprocessar", methods=["POST"])
 @requires_permission("criar")
 def reprocessar(id):
-    """Devolve a tarefa à fila: ela é lida de novo na próxima sincronização,
+    """Devolve a tarefa à fila: ela é lida de novo na próxima importação,
     se ainda estiver no bucket."""
     imp = PlannerImportacao.query.get_or_404(id)
     if imp.status not in ("erro", "pendente"):
@@ -117,9 +137,8 @@ def reprocessar(id):
     db.session.commit()
     registrar_log("planner_reprocessar", "planner", imp.id_importacao,
                   f'Pediu reprocessamento da tarefa "{imp.titulo}"')
-    if not importador._execucao.locked():
-        _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario)
-    return jsonify({"success": True, "message": "Tarefa enviada para reprocessamento."})
+    return jsonify({"success": True,
+                    "message": "Tarefa liberada. Clique em Importar do Planner para lê-la de novo."})
 
 
 @planner_bp.route("/planner/importacoes/<int:id>/ignorar", methods=["POST"])

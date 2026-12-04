@@ -19,17 +19,18 @@
                 {% else %}
                     Nenhum Planner configurado no servidor.
                 {% endif %}
+                <br>A importação usa a sua conta: entram as tarefas dos Planners de que você é membro.
             </small>
         </div>
         {% if user and (user.criar or user.admin) %}
         <button id="btnSincronizar" class="btn btn-success btn-sm" {% if not planos %}disabled{% endif %}>
-            <i class="fas fa-sync-alt"></i> Sincronizar agora
+            <i class="fas fa-cloud-download-alt"></i> Importar do Planner
         </button>
         {% endif %}
     </div>
 
     <div id="avisoAndamento" class="alert alert-info py-2 d-none">
-        <i class="fas fa-spinner fa-spin me-2"></i>Sincronização em andamento. Cada tarefa é lida pela IA e pode levar um minuto.
+        <i class="fas fa-spinner fa-spin me-2"></i>Importação em andamento. Cada tarefa é lida pela IA e pode levar um minuto.
     </div>
 
     <div class="d-flex flex-wrap gap-2 mb-2 align-items-center">
@@ -155,7 +156,15 @@
     if (btn) btn.addEventListener('click', async () => {
         btn.disabled = true;
         const {ok, d} = await post("{{ url_for('planner.sincronizar') }}");
-        avisar(d.message || (ok ? 'Sincronização iniciada.' : 'Não foi possível sincronizar.'), ok ? 'success' : 'warning');
+        if (d.autorizar) {
+            // primeira vez: a Microsoft pede ao usuário para liberar a leitura do Planner
+            if (confirm((d.message || 'Autorize o acesso ao Planner.') + ' Você será levado à tela da Microsoft.')) {
+                window.location = d.autorizar;
+            }
+            btn.disabled = false;
+            return;
+        }
+        avisar(d.message || (ok ? 'Importação iniciada.' : 'Não foi possível importar.'), ok ? 'success' : 'warning');
         btn.disabled = false;
         if (ok) { estavaRodando = true; aviso.classList.remove('d-none'); setTimeout(acompanhar, 3000); }
     });
