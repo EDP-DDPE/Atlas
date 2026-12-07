@@ -475,3 +475,63 @@ def test_parse_planner_forca_tipo_do_plano():
         d = agente.parse_planner("texto", "Orçamento Estimado")
     assert d["tipo_viab"] == "Orçamento Estimado"
     assert d["classe"] == 2
+
+
+# ---------------------------------------------------------------------------
+# fonte por pasta (Power Automate)
+# ---------------------------------------------------------------------------
+
+def _tarefa_na_pasta(raiz, task_id, conteudo_json, anexos=None):
+    pasta = raiz / "estimado" / task_id
+    pasta.mkdir(parents=True)
+    for nome, dados in (anexos or {}).items():
+        (pasta / nome).write_bytes(dados)
+    (pasta / "tarefa.json").write_text(conteudo_json, encoding="utf-8-sig")
+    return pasta
+
+
+def test_importa_da_pasta_do_power_automate(app, ambiente, tmp_path):
+    from app.planner.pasta import FontePasta
+    raiz = tmp_path / "entrada"
+    # JSON montado à mão no fluxo: quebra de linha crua e vírgula sobrando
+    _tarefa_na_pasta(raiz, "pa1", '{"id": "pa1", "title": "Nota 45000000020 - Loja",\n'
+                     ' "description": "Ligação nova\nde 500 kW", "percentComplete": 0,}',
+                     {"DDPE.zip": _zip_bytes({"DDPE.pdf": b"%PDF-1.4"}), "carta.pdf": b"%PDF-1.4"})
+    (raiz / "estimado" / "pa2").mkdir()            # ainda sendo copiada: sem tarefa.json
+    (raiz / "estimado" / "pa2" / "x.pdf").write_bytes(b"%PDF")
+    _tarefa_na_pasta(raiz, "pa3", "{ isto não é json")
+
+    agente = FakeAgente()
+    resumo = _sync(FontePasta(str(raiz)), agente)
+    r = resumo["planos"][0]
+    assert r["criado"] == 1 and r["tarefas"] == 1, resumo
+    assert any("pa3" in a for a in r["avisos"])
+    assert "de 500 kW" in agente.chamadas[0]
+
+    imp = PlannerImportacao.query.filter_by(id_tarefa_planner="pa1").one()
+    assert imp.id_plano == "pasta:estimado"
+    nomes = sorted(a.nome_arquivo.split("_", 3)[-1]
+                   for a in Anexo.query.filter_by(id_estudo=imp.id_estudo))
+    assert nomes == ["DDPE.pdf", "carta.pdf"]
+    assert (raiz / "estimado" / "pa1" / "DDPE.zip").exists()     # entrada não é alterada
+
+    # segunda importação: não duplica
+    resumo = _sync(FontePasta(str(raiz)), FakeAgente())
+    assert resumo["planos"][0]["ja_importadas"] == 1
+    assert importador.ultimo_resumo["planos"][0]["ja_importadas"] == 1
+
+
+def test_pasta_inexistente_aparece_no_resumo(app, ambiente, tmp_path):
+    from app.planner.pasta import FontePasta
+    resumo = _sync(FontePasta(str(tmp_path / "nao-existe")), FakeAgente())
+    assert "PLANNER_PASTA_ENTRADA" in resumo["planos"][0]["erro_plano"]
+
+
+def test_botao_usa_a_pasta_sem_pedir_token(auth_client, ambiente, tmp_path, monkeypatch):
+    client, _ = auth_client
+    monkeypatch.setenv("PLANNER_PASTA_ENTRADA", str(tmp_path))
+    with patch("app.planner.routes._rodar_em_segundo_plano") as rodar:
+        r = client.post("/planner/sincronizar")
+    assert r.status_code == 202
+    from app.planner.pasta import FontePasta
+    assert isinstance(rodar.call_args.args[2], FontePasta)

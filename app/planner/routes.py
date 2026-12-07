@@ -11,6 +11,7 @@ from app.auth import requires_permission
 from app.models import db, PlannerImportacao, Usuario
 from app.planner import importador
 from app.planner.graph import GraphErro, GraphPlanner, TokenUsuario
+from app.planner.pasta import FontePasta, pasta_entrada
 from app.utils.activity_log import registrar_log
 
 planner_bp = Blueprint("planner", __name__, template_folder="templates")
@@ -28,6 +29,8 @@ def importacoes():
     return render_template("planner/importacoes.html", registros=registros,
                            contagem=contagem,
                            planos=importador.planos_configurados(),
+                           por_pasta=bool(pasta_entrada()),
+                           ultimo=importador.ultimo_resumo,
                            max_tentativas=importador.MAX_TENTATIVAS)
 
 
@@ -70,9 +73,12 @@ def sincronizar():
     if importador._execucao.locked():
         return jsonify({"success": False,
                         "message": "Já há uma sincronização em andamento."}), 409
-    graph, erro = _graph_do_usuario()
-    if erro:
-        return erro
+    if pasta_entrada():
+        graph = FontePasta()        # tarefas copiadas pelo Power Automate
+    else:
+        graph, erro = _graph_do_usuario()
+        if erro:
+            return erro
     # Cada tarefa passa pela IA e pode levar um minuto: roda em segundo plano
     # e a tela recarrega a lista.
     _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario, graph)

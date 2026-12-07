@@ -336,6 +336,25 @@ def _baixar_anexos(graph, detalhes, pasta):
     os.makedirs(pasta, exist_ok=True)
 
     arquivos, avisos = [], []
+    # Fonte por pasta (Power Automate): os anexos já estão no disco.
+    for origem in detalhes.get("_arquivos") or []:
+        destino = os.path.join(pasta, nome_livre(pasta, os.path.basename(origem)))
+        try:
+            shutil.copy2(origem, destino)
+        except OSError as e:            # arquivo só "na nuvem" do OneDrive, bloqueado...
+            avisos.append(f"{os.path.basename(origem)}: não copiado ({e})")
+            continue
+        if extensao(destino) == "zip":
+            extraidos, avisos_zip = deszipar(destino, pasta)
+            avisos.extend(avisos_zip)
+            if extraidos:
+                os.remove(destino)
+                arquivos.extend(extraidos)
+            else:
+                arquivos.append(destino)
+        else:
+            arquivos.append(destino)
+
     for chave, ref in (detalhes.get("references") or {}).items():
         url = graph.url_da_referencia(chave)
         alias = (ref or {}).get("alias") or url.rstrip("/").rsplit("/", 1)[-1]
@@ -627,11 +646,21 @@ def _bucket(graph, plan_id, nome):
 
 
 _execucao = threading.Lock()
+# Resumo da última importação deste processo, mostrado na tela (erros de
+# plano/pasta não viram linha na tabela).
+ultimo_resumo = {}
+
+
+def _tarefas_graph(graph, plano):
+    plan_id = _resolver_plano(graph, plano)
+    bucket = _bucket(graph, plan_id, plano["bucket"])
+    return bucket.get("name"), plan_id, graph.tarefas_do_bucket(bucket["id"]), []
 
 
 def sincronizar(usuario, graph, agente=None):
-    """Roda a importação nos planos configurados, com o acesso ao Graph de
-    `usuario` (quem clicou em importar). Devolve um resumo:
+    """Roda a importação nos planos configurados. `graph` é o Graph com o
+    acesso de `usuario` (quem clicou) ou uma FontePasta (pasta preenchida
+    pelo Power Automate). Devolve um resumo:
     {"planos": [{"plano", "tarefas", "criado", ..., "erro_plano"}], "executou": bool}.
     Uma execução por processo: se já houver uma em andamento, sai sem fazer nada."""
     if not _execucao.acquire(blocking=False):
@@ -650,13 +679,17 @@ def sincronizar(usuario, graph, agente=None):
                  "criado": 0, "vinculado": 0, "pendente": 0, "erro": 0, "ja_importadas": 0}
             resumo["planos"].append(r)
             try:
-                plano = dict(plano, plan_id_resolvido=_resolver_plano(graph, plano))
-                bucket = _bucket(graph, plano["plan_id_resolvido"], plano["bucket"])
-                tarefas = [t for t in graph.tarefas_do_bucket(bucket["id"])
-                           if (t.get("percentComplete") or 0) < 100]
+                if hasattr(graph, "tarefas_do_plano"):
+                    bucket_nome, plan_id, tarefas, avisos = graph.tarefas_do_plano(plano)
+                else:
+                    bucket_nome, plan_id, tarefas, avisos = _tarefas_graph(graph, plano)
+                if avisos:
+                    r["avisos"] = avisos
+                plano = dict(plano, plan_id_resolvido=plan_id)
+                tarefas = [t for t in tarefas if (t.get("percentComplete") or 0) < 100]
                 r["tarefas"] = len(tarefas)
                 for t in tarefas:
-                    status = processar_tarefa(t, plano, bucket.get("name"), graph, agente, usuario)
+                    status = processar_tarefa(t, plano, bucket_nome, graph, agente, usuario)
                     if status is None:
                         r["ja_importadas"] += 1
                     else:
@@ -666,6 +699,9 @@ def sincronizar(usuario, graph, agente=None):
                 log.exception("Planner: falha no plano %s", plano["nome"])
                 r["erro_plano"] = str(e)[:1000]
         log.info("Planner: sincronização concluída %s", resumo)
+        resumo["quando"] = agora_sp().strftime("%d/%m/%Y %H:%M")
+        ultimo_resumo.clear()
+        ultimo_resumo.update(resumo)
         return resumo
     finally:
         _execucao.release()

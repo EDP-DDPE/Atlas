@@ -19,7 +19,11 @@
                 {% else %}
                     Nenhum Planner configurado no servidor.
                 {% endif %}
+                {% if por_pasta %}
+                <br>As tarefas são copiadas do Planner pelo Power Automate; o botão importa as que já chegaram.
+                {% else %}
                 <br>A importação usa a sua conta: entram as tarefas dos Planners de que você é membro.
+                {% endif %}
             </small>
         </div>
         {% if user and (user.criar or user.admin) %}
@@ -28,6 +32,20 @@
         </button>
         {% endif %}
     </div>
+
+    {% if ultimo and ultimo.planos %}
+    <div class="alert alert-light border py-2 small">
+        <strong>Última importação ({{ ultimo.quando }}):</strong>
+        {% for r in ultimo.planos %}
+            <div>{{ r.plano }}:
+                {% if r.erro_plano %}<span class="text-danger">{{ r.erro_plano }}</span>
+                {% else %}{{ r.tarefas }} tarefa(s) no bucket, {{ r.criado }} criada(s), {{ r.pendente }} para revisar,
+                    {{ r.vinculado }} já tinham estudo, {{ r.erro }} com erro, {{ r.ja_importadas }} já importada(s).{% endif %}
+                {% for a in r.avisos or [] %}<br><span class="text-warning-emphasis">{{ a }}</span>{% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 
     <div id="avisoAndamento" class="alert alert-info py-2 d-none">
         <i class="fas fa-spinner fa-spin me-2"></i>Importação em andamento. Cada tarefa é lida pela IA e pode levar um minuto.

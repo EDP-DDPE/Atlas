@@ -136,6 +136,15 @@ Tela: **Estudos > Importações do Planner** (botão *Importar do Planner*).
   *Aguardando revisão*: **Revisar** abre o cadastro pré-preenchido com os anexos.
 - Rodar antes `sql_files/create_planner_importacoes.sql`.
 
+**Via Power Automate (sem Graph, quando o tenant não libera o consentimento):**
+um fluxo copia as tarefas dos buckets para uma pasta do SharePoint/OneDrive
+sincronizada no servidor, e o botão importa o que já chegou. Defina
+`PLANNER_PASTA_ENTRADA` com o caminho local da pasta. Estrutura esperada:
+`estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com os anexos
+e um `tarefa.json` criado por último (`id`, `title`, `createdDateTime`,
+`dueDateTime`, `percentComplete`, `description`, `checklist` opcional). O Atlas
+só lê a pasta; com `PLANNER_PASTA_ENTRADA` definido o Graph não é usado.
+
 **App Registration (permissões delegadas, sem consentimento de admin):**
 `Tasks.Read` (planos e tarefas) e `Files.Read.All` (baixar os anexos, que são
 links do SharePoint). Sem `Files.Read.All`, use `PLANNER_SCOPES=Tasks.Read`: os
