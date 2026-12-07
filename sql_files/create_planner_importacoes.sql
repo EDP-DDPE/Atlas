@@ -49,6 +49,14 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes
     CREATE INDEX ix_planner_importacoes_protocolo ON atlas.planner_importacoes(protocolo);
 GO
 
+-- Change tracking: o SQLDB local de produção é sincronizado com o SQL Server
+-- da nuvem por change tracking. Exige o change tracking ligado no banco
+-- (ALTER DATABASE ... SET CHANGE_TRACKING = ON) e chave primária (já existe).
+IF NOT EXISTS (SELECT 1 FROM sys.change_tracking_tables
+               WHERE object_id = OBJECT_ID('atlas.planner_importacoes'))
+    ALTER TABLE atlas.planner_importacoes ENABLE CHANGE_TRACKING;
+GO
+
 
 -- ---------------------------------------------------------------------------
 -- DATABRICKS (Delta). Rodar no catálogo/schema do Atlas.

@@ -348,6 +348,7 @@ ALTER TABLE "atlas"."planner_importacoes" ADD CONSTRAINT "atlas_planner_importac
 CREATE UNIQUE INDEX "ux_planner_importacoes_tarefa" ON "atlas"."planner_importacoes"("id_tarefa_planner");
 CREATE INDEX "ix_planner_importacoes_status" ON "atlas"."planner_importacoes"("status");
 CREATE INDEX "ix_planner_importacoes_protocolo" ON "atlas"."planner_importacoes"("protocolo");
+ALTER TABLE "atlas"."planner_importacoes" ENABLE CHANGE_TRACKING;  -- sincronismo com o SQLDB local
 GO
 
 CREATE TABLE "atlas"."obras"(
