@@ -642,18 +642,18 @@
                                 </div>
 
                                 {% if anexos_origem is defined and anexos_origem %}
-                                <!-- Anexos vindos da Nota (Análise SAP > Criar estudo) -->
+                                <!-- Anexos vindos da Nota (Análise SAP > Criar estudo) ou da tarefa do Planner -->
                                 <div class="mb-3">
                                     <label class="form-label">
-                                        <i class="fas fa-paperclip me-1"></i>Anexos da Nota
+                                        <i class="fas fa-paperclip me-1"></i>{{ anexos_origem_rotulo|default('Anexos da Nota') }}
                                     </label>
                                     <div class="border rounded p-2">
                                         {% for a in anexos_origem %}
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" name="anexos_origem"
-                                                   value="{{ a.id }}" id="anexoOrigem{{ a.id }}"
+                                                   value="{{ a.id }}" id="anexoOrigem{{ loop.index }}"
                                                    {% if a.marcado %}checked{% endif %}>
-                                            <label class="form-check-label" for="anexoOrigem{{ a.id }}">{{ a.nome }}</label>
+                                            <label class="form-check-label" for="anexoOrigem{{ loop.index }}">{{ a.nome }}</label>
                                         </div>
                                         {% endfor %}
                                     </div>

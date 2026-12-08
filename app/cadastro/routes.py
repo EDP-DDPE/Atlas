@@ -156,19 +156,32 @@ def cadastro_estudo():
     # ============================================
     from app.analises_ovs_notas.routes import SESSAO_ANEXOS_ORIGEM, documentos_nota_para_estudo
 
+    # docs_origem = [(id, nome_original, caminho_abs)]: arquivos da Nota ou da
+    # tarefa do Planner que vão junto para o estudo.
     docs_origem = []
+    importacao_planner = None
     origem = session.get(SESSAO_ANEXOS_ORIGEM) if request.args.get("ia_prefill") == "1" else None
     if origem and origem.get("tipo") == "nota":
-        docs_origem = documentos_nota_para_estudo(origem.get("id"), origem.get("docs", []))
+        docs_origem = [(str(d.ID_DOC_NOTAS), d.NOME_DOC, caminho)
+                       for d, caminho in documentos_nota_para_estudo(origem.get("id"), origem.get("docs", []))]
+    elif origem and origem.get("tipo") == "planner":
+        from app.planner.importador import arquivos_anexaveis
+        from app.models import PlannerImportacao
+        importacao_planner = PlannerImportacao.query.get(origem.get("id"))
+        if importacao_planner is not None and importacao_planner.status == "pendente":
+            docs_origem = [(os.path.basename(c), os.path.basename(c), c)
+                           for c in arquivos_anexaveis(importacao_planner.pasta_anexos)]
+        else:
+            importacao_planner = None
 
     if request.method == "POST":
         marcados = set(request.form.getlist("anexos_origem"))
     else:
-        marcados = {str(d.ID_DOC_NOTAS) for d, _ in docs_origem}   # todos marcados ao abrir
+        marcados = {id_doc for id_doc, _, _ in docs_origem}   # todos marcados ao abrir
 
     anexos_origem = [
-        {"id": d.ID_DOC_NOTAS, "nome": d.NOME_DOC, "marcado": str(d.ID_DOC_NOTAS) in marcados}
-        for d, _ in docs_origem
+        {"id": id_doc, "nome": nome, "marcado": id_doc in marcados}
+        for id_doc, nome, _ in docs_origem
     ]
     # --- DEBUG ---
     print(f"=== DEBUG CADASTRO ({request.method}) ia_prefill={request.args.get('ia_prefill')!r} "
@@ -278,6 +291,9 @@ def cadastro_estudo():
                 id_edp=form.edp.data,
                 id_regional=form.regional.data,
                 id_criado_por=usuario.id_usuario,  # Assumindo que o ID do usuário está na sessão
+                # NOT NULL no models.py/schema; sem ele o insert falha em banco
+                # que aplica a restrição (testes, Databricks com constraint).
+                id_resp_alteracao=usuario.id_usuario,
                 id_resp_regiao=form.resp_regiao.data,
                 id_empresa=form.id_empresa.data,
                 id_municipio=form.municipio.data,
@@ -327,13 +343,13 @@ def cadastro_estudo():
                     db.session.add(novo_anexo)
                     anexos_salvos.append(nome_arquivo)
 
-            # Copiar os anexos da Nota que ficaram marcados
-            for doc, caminho_origem in docs_origem:
-                if str(doc.ID_DOC_NOTAS) not in marcados:
+            # Copiar os anexos da Nota / tarefa do Planner que ficaram marcados
+            for id_doc, nome_doc, caminho_origem in docs_origem:
+                if id_doc not in marcados:
                     continue
                 prefix = f"DDPE_{str(num_doc).replace('/', '_')}"
                 # usa o NOME_DOC se ele tiver extensão; senão, o nome real do arquivo
-                nome_original = doc.NOME_DOC if doc.NOME_DOC and "." in doc.NOME_DOC \
+                nome_original = nome_doc if nome_doc and "." in nome_doc \
                     else os.path.basename(caminho_origem)
                 new_name = nome_original if prefix in nome_original else f"{prefix}_{nome_original}"
                 nome_arquivo = secure_filename(new_name)
@@ -354,8 +370,16 @@ def cadastro_estudo():
                 ))
                 anexos_salvos.append(nome_arquivo)
 
+            if importacao_planner is not None:
+                # liga a tarefa do Planner ao estudo: ela não é importada de novo
+                importacao_planner.status = "criado"
+                importacao_planner.id_estudo = id_estudo_novo
+                importacao_planner.mensagem = f"Estudo {num_doc} criado na revisão por {usuario.nome}."
+
             db.session.commit()
             session.pop(SESSAO_ANEXOS_ORIGEM, None)
+            if importacao_planner is not None and importacao_planner.pasta_anexos:
+                shutil.rmtree(importacao_planner.pasta_anexos, ignore_errors=True)
             registrar_log('criar_estudo', 'estudo', id_estudo_novo,
                           f'Cadastrou o estudo {num_doc} - {novo_estudo.nome_projeto}')
             for nome_anexo in anexos_salvos:
@@ -384,7 +408,9 @@ def cadastro_estudo():
     erros_campos = [f for f in form.errors if f != 'csrf_token']
     return render_template('cadastro/cadastrar_estudo.html', form=form,
                            datetime=datetime, timedelta=timedelta,
-                           erros_campos=erros_campos, anexos_origem=anexos_origem)
+                           erros_campos=erros_campos, anexos_origem=anexos_origem,
+                           anexos_origem_rotulo=("Anexos da tarefa do Planner" if importacao_planner
+                                                 else "Anexos da Nota"))
 
 @cadastro_bp.route("/estudos/ia/upload", methods=["POST"])
 @requires_permission('criar')

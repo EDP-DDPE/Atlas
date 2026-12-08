@@ -157,6 +157,7 @@ def create_app():
     from app.novidades.routes import novidades_bp
     from app.expansion.routes import expansion_bp
     from app.preferencias.routes import preferencias_bp
+    from app.planner.routes import planner_bp
 
     app.register_blueprint(create_auth_blueprint(redirect_path="/callback"), url_prefix="/auth")
     # REDIRECT_URI deve ser http://localhost:5000/auth/callback
@@ -184,6 +185,7 @@ def create_app():
     app.register_blueprint(novidades_bp)
     app.register_blueprint(expansion_bp)  # ticket de login único para o Expansion 3D
     app.register_blueprint(preferencias_bp)  # tema e aparência por usuário
+    app.register_blueprint(planner_bp)  # importação de estudos dos Planners de orçamento
 
 
     # with app.app_context():
