@@ -128,7 +128,7 @@ importa as tarefas novas.
 - Pasta: em produção, `Atlas-Planner` na raiz do projeto, usada sem configurar
   nada. `PLANNER_PASTA_ENTRADA` só aponta outra pasta (ex.: a qualidade lendo a
   pasta da produção).
-- Estrutura: `estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com
+- Estrutura: `estimado/<id da tarefa>/` e `conexão/<id da tarefa>/` (com ou sem acento), cada uma com
   os anexos e um `tarefa.json` criado por último (`id`, `title`,
   `createdDateTime`, `dueDateTime`, `percentComplete`, `description`; opcionais:
   `checklist`, `responsaveis` (lista de nomes) e `comentarios` (lista de textos

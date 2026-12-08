@@ -5,7 +5,9 @@ Planner) copia cada tarefa dos buckets de entrada para uma pasta do
 SharePoint/OneDrive, que o OneDrive sincroniza no servidor do Atlas:
 
     <PLANNER_PASTA_ENTRADA>/estimado/<id da tarefa>/tarefa.json + anexos
-    <PLANNER_PASTA_ENTRADA>/conexao/<id da tarefa>/tarefa.json + anexos
+    <PLANNER_PASTA_ENTRADA>/conexão/<id da tarefa>/tarefa.json + anexos
+
+(o nome da subpasta é comparado sem acento: conexao ou conexão)
 
 tarefa.json é o último arquivo que o fluxo cria: pasta sem ele ainda está
 sendo copiada e é ignorada. O Atlas só lê essa pasta, nunca a altera.
@@ -14,6 +16,7 @@ sendo copiada e é ignorada. O Atlas só lê essa pasta, nunca a altera.
 import json
 import os
 import re
+import unicodedata
 
 ARQUIVO_TAREFA = "tarefa.json"
 
@@ -55,6 +58,28 @@ def ler_json_tolerante(caminho):
         return json.loads(re.sub(r",\s*([}\]])", r"\1", texto), strict=False)
 
 
+def _sem_acento(nome):
+    nome = unicodedata.normalize("NFKD", str(nome or ""))
+    return "".join(c for c in nome if not unicodedata.combining(c)).strip().lower()
+
+
+def pasta_do_plano(raiz, chave):
+    """Subpasta do plano dentro da raiz, ignorando acento e maiúsculas
+    (o fluxo grava "conexão", o Atlas procura "conexao")."""
+    exata = os.path.join(raiz, chave)
+    if os.path.isdir(exata):
+        return exata
+    alvo = _sem_acento(chave)
+    try:
+        nomes = sorted(os.listdir(raiz))
+    except OSError:
+        return exata
+    for nome in nomes:
+        if _sem_acento(nome) == alvo and os.path.isdir(os.path.join(raiz, nome)):
+            return os.path.join(raiz, nome)
+    return exata
+
+
 class ErroTarefaPasta(RuntimeError):
     pass
 
@@ -69,7 +94,7 @@ class FontePasta:
 
     def tarefas_do_plano(self, plano):
         """Devolve (bucket, id_plano, tarefas, avisos)."""
-        pasta = os.path.join(self.raiz, plano["chave"])
+        pasta = pasta_do_plano(self.raiz, plano["chave"])
         if not os.path.isdir(pasta):
             raise ErroTarefaPasta(f"Pasta não encontrada: {pasta}. Confira o PLANNER_PASTA_ENTRADA "
                                   "e se o OneDrive está sincronizando a pasta do fluxo.")

@@ -500,3 +500,14 @@ def test_anexo_que_nao_copia_nao_impede_o_estudo(app, ambiente, monkeypatch):
     imp = PlannerImportacao.query.filter_by(id_tarefa_planner="t11").one()
     assert "não puderam ser copiados" in imp.mensagem
     assert "carta.pdf: não copiado" in imp.estudo.observacao
+
+
+def test_pasta_conexao_com_acento(tmp_path):
+    from app.planner.pasta import pasta_do_plano
+    (tmp_path / "estimado").mkdir()
+    (tmp_path / "conexão").mkdir()
+    assert pasta_do_plano(str(tmp_path), "conexao") == str(tmp_path / "conexão")
+    assert pasta_do_plano(str(tmp_path), "estimado") == str(tmp_path / "estimado")
+    fonte = FontePasta(str(tmp_path))
+    plano = [p for p in importador._planos() if p["chave"] == "conexao"][0]
+    assert fonte.tarefas_do_plano(plano)[2] == []
