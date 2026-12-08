@@ -142,7 +142,7 @@ sincronizada no servidor, e o botão importa o que já chegou. Defina
 `PLANNER_PASTA_ENTRADA` com o caminho local da pasta. Estrutura esperada:
 `estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com os anexos
 e um `tarefa.json` criado por último (`id`, `title`, `createdDateTime`,
-`dueDateTime`, `percentComplete`, `description`, `checklist` opcional). O Atlas
+`dueDateTime`, `percentComplete`, `description`; opcionais: `checklist`, `responsaveis` (lista de nomes) e `comentarios` (lista de textos ou `{autor, data, texto}`)). O Atlas
 só lê a pasta; com `PLANNER_PASTA_ENTRADA` definido o Graph não é usado.
 
 **App Registration (permissões delegadas, sem consentimento de admin):**

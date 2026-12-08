@@ -1,6 +1,7 @@
 """Importação de estudos a partir dos Planners (app/planner)."""
 
 import io
+import json
 import os
 import zipfile
 from unittest.mock import patch
@@ -535,3 +536,20 @@ def test_botao_usa_a_pasta_sem_pedir_token(auth_client, ambiente, tmp_path, monk
     assert r.status_code == 202
     from app.planner.pasta import FontePasta
     assert isinstance(rodar.call_args.args[2], FontePasta)
+
+
+def test_responsaveis_e_conversa_vao_para_a_ia(app, ambiente, tmp_path):
+    from app.planner.pasta import FontePasta
+    raiz = tmp_path / "entrada"
+    _tarefa_na_pasta(raiz, "pa9", json.dumps({
+        "id": "pa9", "title": "Nota 45000000029", "percentComplete": 0,
+        "responsaveis": ["Fulano da Silva", "Beltrana Souza"],
+        "comentarios": [{"autor": "Fulano da Silva", "data": "2026-12-01T10:00:00Z",
+                         "texto": "<p>Cliente confirmou <b>13,8 kV</b></p>"}],
+    }))
+    agente = FakeAgente()
+    _sync(FontePasta(str(raiz)), agente)
+    assert "Responsáveis no Planner: Fulano da Silva, Beltrana Souza" in agente.chamadas[0]
+    assert "2026-12-01 10:00 - Fulano da Silva: Cliente confirmou 13,8 kV" in agente.chamadas[0]
+    imp = PlannerImportacao.query.filter_by(id_tarefa_planner="pa9").one()
+    assert "Fulano da Silva" in imp.estudo.observacao

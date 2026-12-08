@@ -307,6 +307,9 @@ def _observacao(dados, tarefa, plano, notas, avisos_anexos):
     linhas = [f"Importado automaticamente do Planner \"{plano['nome']}\" "
               f"(bucket \"{plano['bucket']}\") em {date.today():%d/%m/%Y}. "
               f"Tarefa: {tarefa.get('title', '')}."]
+    responsaveis = _lista_texto(tarefa.get("responsaveis"))
+    if responsaveis:
+        linhas.append("Responsáveis no Planner: " + ", ".join(responsaveis) + ".")
     if dados.get("observacao"):
         linhas.append(dados["observacao"])
     if notas:
@@ -433,6 +436,36 @@ def agente_padrao():
     return _agente
 
 
+MAX_COMENTARIOS = 50
+
+
+def _lista_texto(valor, limite=None):
+    """Lista de textos vinda do tarefa.json: aceita lista de strings, lista
+    de objetos ({autor, data, texto} ou {displayName}) ou texto com ';'."""
+    if not valor:
+        return []
+    if isinstance(valor, str):
+        valor = [v for v in re.split(r"[;\n]", valor)]
+    if isinstance(valor, dict):
+        valor = list(valor.values())
+    itens = []
+    for v in valor:
+        if isinstance(v, dict):
+            autor = v.get("autor") or v.get("from") or v.get("displayName") or v.get("nome") or ""
+            data = str(v.get("data") or v.get("receivedDateTime") or "")[:16].replace("T", " ")
+            corpo = v.get("texto") or v.get("body") or v.get("content") or ""
+            if isinstance(corpo, dict):
+                corpo = corpo.get("content", "")
+            corpo = re.sub(r"<[^>]+>", " ", str(corpo))       # comentários vêm em HTML
+            corpo = re.sub(r"\s+", " ", corpo).strip()
+            v = " - ".join(x for x in (data, autor) if x)
+            v = f"{v}: {corpo}" if corpo and v else (corpo or v)
+        v = str(v).strip()
+        if v:
+            itens.append(v[:2000])
+    return itens[-limite:] if limite else itens
+
+
 def texto_para_ia(tarefa, detalhes, arquivos, plano):
     partes = [
         f"Planner: {plano['nome']} (bucket {plano['bucket']})",
@@ -445,6 +478,13 @@ def texto_para_ia(tarefa, detalhes, arquivos, plano):
     checklist = [i.get("title", "") for i in (detalhes.get("checklist") or {}).values()]
     if checklist:
         partes.append("Checklist: " + "; ".join(c for c in checklist if c))
+    responsaveis = _lista_texto(tarefa.get("responsaveis"))
+    if responsaveis:
+        partes.append("Responsáveis no Planner: " + ", ".join(responsaveis))
+    comentarios = _lista_texto(tarefa.get("comentarios"), MAX_COMENTARIOS)
+    if comentarios:
+        partes.append("Conversa da tarefa (mais antigas primeiro):\n"
+                      + "\n".join(f"- {c}" for c in comentarios))
     texto = "\n".join(partes)
     # PDFs primeiro: costumam ser o formulário DDPE.
     for caminho in sorted(arquivos, key=lambda c: (extensao(c) != "pdf", c)):
