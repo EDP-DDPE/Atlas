@@ -13,7 +13,8 @@ from io import BytesIO
 import pandas as pd
 from fpdf import FPDF
 from datetime import datetime, date
-from app.utils.docx_helper import preencher_template
+from app.utils.docx_helper import preencher_template, DocumentoError
+from app.utils.documento_estudo import alternativas_do_estudo, montar_alternativas, montar_etapas
 from urllib.parse import quote
 import math
 
@@ -522,15 +523,6 @@ def download_template(id_estudo):
         "municipio":             estudo.municipio or "-",
         "latitude":              estudo.latitude_cliente or "-",
         "longitude":             estudo.longitude_cliente or "-",
-        "carga_ponta_L5":        int(estudo.dem_carga_atual_p),
-        "carga_fora_ponta_L5":   int(estudo.dem_carga_atual_fp),
-        "geracao_ponta_L5":      int(estudo.dem_ger_atual_p),
-        "geracao_fora_ponta_L5": int(estudo.dem_ger_atual_fp),
-        "data_L6":               estudo.data_desejada_cliente.strftime("%m/%y") if estudo.data_desejada_cliente else "",
-        "carga_ponta_L6":        int(estudo.dem_carga_solicit_p),
-        "carga_fora_ponta_L6":   int(estudo.dem_carga_solicit_fp),
-        "geracao_ponta_L6":      int(estudo.dem_ger_solicit_p),
-        "geracao_fora_ponta_L6": int(estudo.dem_ger_solicit_fp),
         "data_hoje": date.today().strftime("%d/%m/%Y"),
         "multiplas_etapas":      flag_multiplas_etapas,
         "alternativa_unica":     flag_alternativa_unica,
@@ -542,8 +534,18 @@ def download_template(id_estudo):
 
     safe_path = os.path.join(dir,doc_padronizado.caminho_doc)
 
+    # Alternativas cadastradas definem as etapas e quantas alternativas o
+    # documento mostra; as respostas do modal só valem sem alternativas.
+    alternativas = montar_alternativas(
+        alternativas_do_estudo(id_estudo, flag_fluxo_reverso), estudo_2, c_g, base_dir=dir
+    )
+    etapas, multiplas = montar_etapas(estudo_2, alternativas, flag_multiplas_etapas)
+    context["multiplas_etapas"] = multiplas
+
     try:
-        doc_io = preencher_template(safe_path, context)
+        doc_io = preencher_template(safe_path, context, alternativas=alternativas, etapas=etapas)
+    except DocumentoError as e:
+        return jsonify({"error": str(e)}), 400
     except Exception as e:
         current_app.logger.error(f"Erro ao gerar docx: {e}")
         abort(500, description="Falha ao gerar documento")
