@@ -138,8 +138,10 @@ Tela: **Estudos > Importações do Planner** (botão *Importar do Planner*).
 
 **Via Power Automate (sem Graph, quando o tenant não libera o consentimento):**
 um fluxo copia as tarefas dos buckets para uma pasta do SharePoint/OneDrive
-sincronizada no servidor, e o botão importa o que já chegou. Defina
-`PLANNER_PASTA_ENTRADA` com o caminho local da pasta. Estrutura esperada:
+sincronizada no servidor, e o botão importa o que já chegou. Em produção a
+pasta `Atlas-Planner` fica na raiz do projeto e é usada sem configurar nada;
+`PLANNER_PASTA_ENTRADA` só aponta outra pasta (ex.: a qualidade lendo a pasta
+da produção). Estrutura esperada:
 `estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com os anexos
 e um `tarefa.json` criado por último (`id`, `title`, `createdDateTime`,
 `dueDateTime`, `percentComplete`, `description`; opcionais: `checklist`, `responsaveis` (lista de nomes) e `comentarios` (lista de textos ou `{autor, data, texto}`)). O Atlas

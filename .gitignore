@@ -35,3 +35,6 @@ data/circuitos.geojson
 
 # Modelos de documentos enviados em runtime (upload em Tipos de Solicitação)
 templates_docs/
+
+# Pasta do Planner sincronizada pelo OneDrive (Power Automate)
+Atlas-Planner/

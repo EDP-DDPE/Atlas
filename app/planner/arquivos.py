@@ -17,7 +17,7 @@ MAX_DESCOMPACTADO = 1024 * 1024 * 1024      # 1 GB por tarefa
 MAX_TEXTO_POR_ARQUIVO = 40_000              # caracteres enviados à IA
 MAX_PAGINAS_PDF = 30
 
-EXTENSOES_TEXTO = {"pdf", "docx", "xlsx", "txt", "csv"}
+EXTENSOES_TEXTO = {"pdf", "docx", "xlsx", "txt", "csv", "json"}
 
 
 def extensao(nome):

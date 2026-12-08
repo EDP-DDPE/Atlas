@@ -508,6 +508,7 @@ def test_importa_da_pasta_do_power_automate(app, ambiente, tmp_path):
     assert r["criado"] == 1 and r["tarefas"] == 1, resumo
     assert any("pa3" in a for a in r["avisos"])
     assert "de 500 kW" in agente.chamadas[0]
+    assert "===== Arquivo: tarefa.json =====" in agente.chamadas[0]
 
     imp = PlannerImportacao.query.filter_by(id_tarefa_planner="pa1").one()
     assert imp.id_plano == "pasta:estimado"
@@ -553,3 +554,14 @@ def test_responsaveis_e_conversa_vao_para_a_ia(app, ambiente, tmp_path):
     assert "2026-12-01 10:00 - Fulano da Silva: Cliente confirmou 13,8 kV" in agente.chamadas[0]
     imp = PlannerImportacao.query.filter_by(id_tarefa_planner="pa9").one()
     assert "Fulano da Silva" in imp.estudo.observacao
+
+
+def test_pasta_padrao_dentro_do_projeto(monkeypatch, tmp_path):
+    from app.planner import pasta
+    monkeypatch.delenv("PLANNER_PASTA_ENTRADA", raising=False)
+    monkeypatch.setattr(pasta, "_pasta_padrao", lambda: str(tmp_path / "Atlas-Planner"))
+    assert pasta.pasta_entrada() == ""                 # sem a pasta: usa o Graph
+    (tmp_path / "Atlas-Planner").mkdir()
+    assert pasta.pasta_entrada() == str(tmp_path / "Atlas-Planner")
+    monkeypatch.setenv("PLANNER_PASTA_ENTRADA", "X:/outra")
+    assert pasta.pasta_entrada() == "X:/outra"

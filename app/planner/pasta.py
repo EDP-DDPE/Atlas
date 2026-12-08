@@ -18,8 +18,24 @@ import re
 ARQUIVO_TAREFA = "tarefa.json"
 
 
+# Em produção a pasta sincronizada fica dentro da raiz do projeto
+# (...\Servidor SP\Atlas\Atlas-Planner) e é usada sem configurar nada.
+# PLANNER_PASTA_ENTRADA só serve para apontar outra pasta (ex.: a qualidade
+# lendo a pasta da produção).
+NOME_PASTA_PADRAO = "Atlas-Planner"
+
+
+def _pasta_padrao():
+    raiz = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    return os.path.join(raiz, NOME_PASTA_PADRAO)
+
+
 def pasta_entrada():
-    return (os.getenv("PLANNER_PASTA_ENTRADA") or "").strip()
+    configurada = (os.getenv("PLANNER_PASTA_ENTRADA") or "").strip()
+    if configurada:
+        return configurada
+    padrao = _pasta_padrao()
+    return padrao if os.path.isdir(padrao) else ""
 
 
 def ler_json_tolerante(caminho):
@@ -92,6 +108,7 @@ class FontePasta:
             if n != ARQUIVO_TAREFA and not n.startswith(("~$", "."))
             and os.path.isfile(os.path.join(t["_pasta"], n)))
         return {
+            "_tarefa_json": os.path.join(t["_pasta"], ARQUIVO_TAREFA),
             "description": t.get("description") or "",
             "checklist": {str(i): {"title": str(c)} for i, c in enumerate(checklist)},
             "references": {},

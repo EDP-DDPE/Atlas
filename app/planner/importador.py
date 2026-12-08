@@ -486,11 +486,15 @@ def texto_para_ia(tarefa, detalhes, arquivos, plano):
         partes.append("Conversa da tarefa (mais antigas primeiro):\n"
                       + "\n".join(f"- {c}" for c in comentarios))
     texto = "\n".join(partes)
-    # PDFs primeiro: costumam ser o formulário DDPE.
-    for caminho in sorted(arquivos, key=lambda c: (extensao(c) != "pdf", c)):
+    # Cada arquivo vai separado pelo nome, para a IA saber que são arquivos
+    # distintos. Primeiro o tarefa.json do Power Automate, depois os PDFs
+    # (costumam ser o formulário DDPE) e os demais.
+    lidos = [detalhes["_tarefa_json"]] if detalhes.get("_tarefa_json") else []
+    lidos += sorted(arquivos, key=lambda c: (extensao(c) != "pdf", c))
+    for caminho in lidos:
         conteudo = extrair_texto(caminho).strip()
         if conteudo:
-            texto += f"\n\n===== Anexo: {os.path.basename(caminho)} =====\n{conteudo}"
+            texto += f"\n\n===== Arquivo: {os.path.basename(caminho)} =====\n{conteudo}"
         if len(texto) >= MAX_TEXTO_IA:
             break
     return texto[:MAX_TEXTO_IA]
