@@ -1,7 +1,7 @@
 """Importação de estudos a partir dos Planners de orçamento.
 
-Para cada plano configurado (PLANOS), lê as tarefas do bucket de entrada,
-baixa e deszipa os anexos, pede à IA os dados do estudo e:
+Para cada plano, lê as tarefas que o Power Automate copiou para a pasta de
+entrada (app/planner/pasta.py), deszipa os anexos, pede à IA os dados do estudo e:
 
 - cria o estudo, com os anexos, quando todos os campos obrigatórios foram
   resolvidos (status 'criado');
@@ -33,7 +33,6 @@ from werkzeug.utils import secure_filename
 from app.models import (db, Anexo, Estudo, Municipio, PlannerImportacao, RespRegiao,
                         Tensao, TipoSolicitacao, Usuario, Empresa, agora_sp)
 from app.planner.arquivos import deszipar, extensao, extrair_texto, nome_livre
-from app.planner.graph import GraphErro
 
 log = logging.getLogger(__name__)
 
@@ -47,25 +46,19 @@ STATUS_FINAIS = {"criado", "vinculado", "pendente", "ignorado"}
 
 
 def _planos():
-    """Os dois Planners. Por padrão cada um é achado pelo nome entre os planos
-    do usuário que clicou em importar; PLANNER_<X>_PLAN_ID fixa o id e
-    PLANNER_<X>_GROUP_ID procura só dentro daquele grupo."""
-    grupo = os.getenv("PLANNER_GROUP_ID")
+    """Os dois Planners. O Power Automate copia as tarefas de cada um para
+    <pasta de entrada>/<chave>/; o bucket é só informativo."""
     return [
         {
             "chave": "estimado",
             "tipo_viab": "Orçamento Estimado",
             "nome": os.getenv("PLANNER_ESTIMADO_NOME", "Orçamento Estimado"),
-            "plan_id": os.getenv("PLANNER_ESTIMADO_PLAN_ID"),
-            "group_id": os.getenv("PLANNER_ESTIMADO_GROUP_ID", grupo),
             "bucket": os.getenv("PLANNER_ESTIMADO_BUCKET", "Notas em Aberto"),
         },
         {
             "chave": "conexao",
             "tipo_viab": "Orçamento de Conexão",
             "nome": os.getenv("PLANNER_CONEXAO_NOME", "Orçamento de Conexão"),
-            "plan_id": os.getenv("PLANNER_CONEXAO_PLAN_ID"),
-            "group_id": os.getenv("PLANNER_CONEXAO_GROUP_ID", grupo),
             "bucket": os.getenv("PLANNER_CONEXAO_BUCKET",
                                 "2ª Etapa - Planejamento da Expansão"),
         },
@@ -73,7 +66,7 @@ def _planos():
 
 
 def planos_configurados():
-    return [p for p in _planos() if p["plan_id"] or p["nome"]]
+    return [p for p in _planos() if p["nome"]]
 
 
 # ---------------------------------------------------------------------------
@@ -331,15 +324,15 @@ def pasta_da_tarefa(task_id):
     return os.path.join(_pasta_base(), secure_filename(task_id) or "tarefa")
 
 
-def _baixar_anexos(graph, detalhes, pasta):
-    """Baixa os anexos (references) da tarefa e deszipa os .zip.
+def _copiar_anexos(detalhes, pasta):
+    """Copia os anexos da pasta da tarefa para uma cópia de trabalho e deszipa
+    os .zip (o zip some da cópia; a pasta sincronizada não é alterada).
     Devolve (arquivos, avisos)."""
     if os.path.isdir(pasta):            # nova tentativa: começa do zero
         shutil.rmtree(pasta, ignore_errors=True)
     os.makedirs(pasta, exist_ok=True)
 
     arquivos, avisos = [], []
-    # Fonte por pasta (Power Automate): os anexos já estão no disco.
     for origem in detalhes.get("_arquivos") or []:
         destino = os.path.join(pasta, nome_livre(pasta, os.path.basename(origem)))
         try:
@@ -358,33 +351,6 @@ def _baixar_anexos(graph, detalhes, pasta):
         else:
             arquivos.append(destino)
 
-    for chave, ref in (detalhes.get("references") or {}).items():
-        url = graph.url_da_referencia(chave)
-        alias = (ref or {}).get("alias") or url.rstrip("/").rsplit("/", 1)[-1]
-        if not re.match(r"^https://[^/]+\.sharepoint\.com/", url, re.I):
-            avisos.append(f"link externo não baixado: {alias} ({url})")
-            continue
-        nome = alias if extensao(alias) else url.split("?")[0].rstrip("/").rsplit("/", 1)[-1]
-        destino = os.path.join(pasta, nome_livre(pasta, nome))
-        try:
-            graph.baixar_referencia(url, destino, MAX_ANEXO_BYTES)
-        except GraphErro as e:
-            if e.status in (401, 403):
-                # Sem Files.Read.All ou sem acesso ao arquivo: segue sem ele.
-                avisos.append(f"{alias}: sem permissão para baixar, anexe à mão")
-            else:
-                avisos.append(f"{alias}: não baixado ({e})")
-            continue
-        if extensao(destino) == "zip":
-            extraidos, avisos_zip = deszipar(destino, pasta)
-            avisos.extend(avisos_zip)
-            if extraidos:
-                os.remove(destino)
-                arquivos.extend(extraidos)
-            else:
-                arquivos.append(destino)
-        else:
-            arquivos.append(destino)
     return arquivos, avisos
 
 
@@ -587,7 +553,7 @@ def _finalizar(imp, status, mensagem=None, **campos):
 # processamento
 # ---------------------------------------------------------------------------
 
-def processar_tarefa(tarefa, plano, bucket_nome, graph, agente, usuario=None):
+def processar_tarefa(tarefa, plano, bucket_nome, fonte, agente, usuario=None):
     """Processa uma tarefa. Devolve o status final, ou None se foi pulada."""
     imp = _reservar(tarefa, plano, bucket_nome)
     if imp is None:
@@ -599,9 +565,9 @@ def processar_tarefa(tarefa, plano, bucket_nome, graph, agente, usuario=None):
         if _ja_coberta(imp, plano):
             return imp.status
 
-        detalhes = graph.detalhes_tarefa(tarefa["id"])
+        detalhes = fonte.detalhes_tarefa(tarefa["id"])
         pasta = pasta_da_tarefa(tarefa["id"])
-        arquivos, avisos = _baixar_anexos(graph, detalhes, pasta)
+        arquivos, avisos = _copiar_anexos(detalhes, pasta)
 
         dados = agente.parse_planner(texto_para_ia(tarefa, detalhes, arquivos, plano),
                                      plano["tipo_viab"])
@@ -631,8 +597,8 @@ def processar_tarefa(tarefa, plano, bucket_nome, graph, agente, usuario=None):
 
         estudo = criar_estudo(campos, anexaveis)
         mensagem = f"Estudo {estudo.num_doc} criado com {len(anexaveis)} anexo(s)."
-        if any("sem permissão" in a for a in avisos):
-            mensagem += " Alguns anexos não puderam ser baixados; veja a observação do estudo."
+        if any("não copiado" in a for a in avisos):
+            mensagem += " Alguns anexos não puderam ser copiados; veja a observação do estudo."
         _finalizar(imp, "criado", mensagem, id_estudo=estudo.id_estudo)
         shutil.rmtree(pasta, ignore_errors=True)
         return "criado"
@@ -643,8 +609,6 @@ def processar_tarefa(tarefa, plano, bucket_nome, graph, agente, usuario=None):
         imp = db.session.get(PlannerImportacao, id_imp)
         if imp is not None:
             _finalizar(imp, "erro", str(e)[:4000])
-        if isinstance(e, GraphErro) and e.status in (401, 403):
-            raise
         return "erro"
 
 
@@ -666,45 +630,15 @@ def criar_estudo(campos, anexos):
     return estudo
 
 
-def _resolver_plano(graph, plano):
-    if plano["plan_id"]:
-        return plano["plan_id"]
-    alvo = normalizar(plano["nome"])
-    planos = (graph.planos_do_grupo(plano["group_id"]) if plano["group_id"]
-              else graph.meus_planos())
-    for p in planos:
-        if normalizar(p.get("title")) == alvo:
-            return p["id"]
-    raise GraphErro(f"Você não tem acesso ao Planner \"{plano['nome']}\" "
-                    "(é preciso ser membro do grupo do plano).")
-
-
-def _bucket(graph, plan_id, nome):
-    buckets = graph.buckets(plan_id)
-    alvo = normalizar(nome)
-    for b in buckets:
-        if normalizar(b.get("name")) == alvo:
-            return b
-    disponiveis = ", ".join(b.get("name", "") for b in buckets)
-    raise GraphErro(f"Bucket \"{nome}\" não encontrado. Buckets do plano: {disponiveis}.")
-
-
 _execucao = threading.Lock()
 # Resumo da última importação deste processo, mostrado na tela (erros de
 # plano/pasta não viram linha na tabela).
 ultimo_resumo = {}
 
 
-def _tarefas_graph(graph, plano):
-    plan_id = _resolver_plano(graph, plano)
-    bucket = _bucket(graph, plan_id, plano["bucket"])
-    return bucket.get("name"), plan_id, graph.tarefas_do_bucket(bucket["id"]), []
-
-
-def sincronizar(usuario, graph, agente=None):
-    """Roda a importação nos planos configurados. `graph` é o Graph com o
-    acesso de `usuario` (quem clicou) ou uma FontePasta (pasta preenchida
-    pelo Power Automate). Devolve um resumo:
+def sincronizar(usuario, fonte, agente=None):
+    """Relê a pasta de entrada (FontePasta, preenchida pelo Power Automate)
+    e importa as tarefas novas; `usuario` é quem clicou. Devolve um resumo:
     {"planos": [{"plano", "tarefas", "criado", ..., "erro_plano"}], "executou": bool}.
     Uma execução por processo: se já houver uma em andamento, sai sem fazer nada."""
     if not _execucao.acquire(blocking=False):
@@ -723,17 +657,14 @@ def sincronizar(usuario, graph, agente=None):
                  "criado": 0, "vinculado": 0, "pendente": 0, "erro": 0, "ja_importadas": 0}
             resumo["planos"].append(r)
             try:
-                if hasattr(graph, "tarefas_do_plano"):
-                    bucket_nome, plan_id, tarefas, avisos = graph.tarefas_do_plano(plano)
-                else:
-                    bucket_nome, plan_id, tarefas, avisos = _tarefas_graph(graph, plano)
+                bucket_nome, plan_id, tarefas, avisos = fonte.tarefas_do_plano(plano)
                 if avisos:
                     r["avisos"] = avisos
                 plano = dict(plano, plan_id_resolvido=plan_id)
                 tarefas = [t for t in tarefas if (t.get("percentComplete") or 0) < 100]
                 r["tarefas"] = len(tarefas)
                 for t in tarefas:
-                    status = processar_tarefa(t, plano, bucket_nome, graph, agente, usuario)
+                    status = processar_tarefa(t, plano, bucket_nome, fonte, agente, usuario)
                     if status is None:
                         r["ja_importadas"] += 1
                     else:

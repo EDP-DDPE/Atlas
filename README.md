@@ -118,48 +118,40 @@ FLASK_DEBUG=false
 
 ### Importação de estudos dos Planners
 
-O Atlas lê os Planners **Orçamento Estimado** (bucket *Notas em Aberto*) e
-**Orçamento de Conexão** (bucket *2ª Etapa - Planejamento da Expansão*), baixa
-e deszipa os anexos de cada tarefa, usa a IA (mesmo gateway do cadastro por IA,
-`LLM_URL`/`LLM_TOKEN`) para extrair os dados e cria o estudo com os anexos.
-Tela: **Estudos > Importações do Planner** (botão *Importar do Planner*).
+Os Planners **Orçamento Estimado** (bucket *Notas em Aberto*) e **Orçamento de
+Conexão** (bucket *2ª Etapa - Planejamento da Expansão*) chegam ao Atlas por um
+fluxo do Power Automate, que copia cada tarefa do bucket para uma pasta do
+SharePoint sincronizada no servidor (o Atlas não acessa o Planner diretamente).
+Tela: **Estudos > Importações do Planner**; o botão **Atualizar** relê a pasta e
+importa as tarefas novas.
 
-- A importação usa a conta de quem clica (permissões **delegadas**, sem admin):
-  entram todas as tarefas do bucket nos Planners de que a pessoa é membro, não
-  só as atribuídas a ela. Na primeira vez a Microsoft pede para a pessoa
-  autorizar a leitura do Planner. O estudo sai com ela como criadora.
-- Uma tarefa nunca gera dois estudos: o id da tarefa fica em
-  `atlas.planner_importacoes` (ela mantém o id quando muda de bucket e volta),
-  e vale para todos os usuários. Se já existir estudo do mesmo tipo com o mesmo
-  protocolo (Nota/OV), a tarefa só é ligada a ele.
+- Pasta: em produção, `Atlas-Planner` na raiz do projeto, usada sem configurar
+  nada. `PLANNER_PASTA_ENTRADA` só aponta outra pasta (ex.: a qualidade lendo a
+  pasta da produção).
+- Estrutura: `estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com
+  os anexos e um `tarefa.json` criado por último (`id`, `title`,
+  `createdDateTime`, `dueDateTime`, `percentComplete`, `description`; opcionais:
+  `checklist`, `responsaveis` (lista de nomes) e `comentarios` (lista de textos
+  ou `{autor, data, texto}`)). Pasta sem `tarefa.json` ainda está sendo copiada.
+- Para cada tarefa, os .zip são extraídos numa cópia de trabalho (a pasta
+  sincronizada não é alterada), o `tarefa.json` e os arquivos json, txt, csv,
+  docx, xlsx e pdf vão como um texto único para a IA (`LLM_URL`/`LLM_TOKEN`),
+  separados pelo nome de cada arquivo, e o estudo é criado já com os anexos.
+  O estudo sai com quem clicou como criador.
+- Uma tarefa nunca gera dois estudos: o id da tarefa e o estudo criado ficam em
+  `atlas.planner_importacoes` (a tarefa mantém o id quando muda de bucket e
+  volta). Se já existir estudo do mesmo tipo com o mesmo protocolo (Nota/OV), a
+  tarefa só é ligada a ele.
 - Faltando dado obrigatório (município, classificação, tensão), a tarefa fica
-  *Aguardando revisão*: **Revisar** abre o cadastro pré-preenchido com os anexos.
+  *Aguardando revisão*: **Revisar** abre o cadastro pré-preenchido com os anexos,
+  e o estudo salvo fica registrado na tarefa.
 - Rodar antes `sql_files/create_planner_importacoes.sql`.
 
-**Via Power Automate (sem Graph, quando o tenant não libera o consentimento):**
-um fluxo copia as tarefas dos buckets para uma pasta do SharePoint/OneDrive
-sincronizada no servidor, e o botão importa o que já chegou. Em produção a
-pasta `Atlas-Planner` fica na raiz do projeto e é usada sem configurar nada;
-`PLANNER_PASTA_ENTRADA` só aponta outra pasta (ex.: a qualidade lendo a pasta
-da produção). Estrutura esperada:
-`estimado/<id da tarefa>/` e `conexao/<id da tarefa>/`, cada uma com os anexos
-e um `tarefa.json` criado por último (`id`, `title`, `createdDateTime`,
-`dueDateTime`, `percentComplete`, `description`; opcionais: `checklist`, `responsaveis` (lista de nomes) e `comentarios` (lista de textos ou `{autor, data, texto}`)). O Atlas
-só lê a pasta; com `PLANNER_PASTA_ENTRADA` definido o Graph não é usado.
-
-**App Registration (permissões delegadas, sem consentimento de admin):**
-`Tasks.Read` (planos e tarefas) e `Files.Read.All` (baixar os anexos, que são
-links do SharePoint). Sem `Files.Read.All`, use `PLANNER_SCOPES=Tasks.Read`: os
-estudos são criados e a observação lista os anexos para anexar à mão.
-
 ```env
-# opcionais: por padrão os planos são achados pelo nome entre os do usuário
-# PLANNER_ESTIMADO_NOME=Orçamento Estimado
-# PLANNER_CONEXAO_NOME=Orçamento de Conexão
-# PLANNER_ESTIMADO_PLAN_ID= / PLANNER_CONEXAO_PLAN_ID=   (fixa o id do plano)
+# opcionais
+# PLANNER_PASTA_ENTRADA=C:\caminho\da\pasta\Atlas-Planner
 # PLANNER_ESTIMADO_BUCKET=Notas em Aberto
 # PLANNER_CONEXAO_BUCKET=2ª Etapa - Planejamento da Expansão
-# PLANNER_SCOPES=Tasks.Read Files.Read.All
 ```
 
 ### Configurações Avançadas

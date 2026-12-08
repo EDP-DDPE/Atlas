@@ -19,16 +19,18 @@
                 {% else %}
                     Nenhum Planner configurado no servidor.
                 {% endif %}
-                {% if por_pasta %}
-                <br>As tarefas são copiadas do Planner pelo Power Automate; o botão importa as que já chegaram.
+                {% if pasta %}
+                <br>As tarefas são copiadas do Planner pelo Power Automate para a pasta Atlas-Planner;
+                "Atualizar" relê a pasta e importa as que chegaram.
                 {% else %}
-                <br>A importação usa a sua conta: entram as tarefas dos Planners de que você é membro.
+                <br><span class="text-danger">Pasta Atlas-Planner não encontrada no servidor: confira a sincronização do OneDrive.</span>
                 {% endif %}
             </small>
         </div>
         {% if user and (user.criar or user.admin) %}
-        <button id="btnSincronizar" class="btn btn-success btn-sm" {% if not planos %}disabled{% endif %}>
-            <i class="fas fa-cloud-download-alt"></i> Importar do Planner
+        <button id="btnSincronizar" class="btn btn-success btn-sm" {% if not planos or not pasta %}disabled{% endif %}
+                title="Reler a pasta do Planner e importar as tarefas novas">
+            <i class="fas fa-sync-alt"></i> Atualizar
         </button>
         {% endif %}
     </div>
@@ -174,14 +176,6 @@
     if (btn) btn.addEventListener('click', async () => {
         btn.disabled = true;
         const {ok, d} = await post("{{ url_for('planner.sincronizar') }}");
-        if (d.autorizar) {
-            // primeira vez: a Microsoft pede ao usuário para liberar a leitura do Planner
-            if (confirm((d.message || 'Autorize o acesso ao Planner.') + ' Você será levado à tela da Microsoft.')) {
-                window.location = d.autorizar;
-            }
-            btn.disabled = false;
-            return;
-        }
         avisar(d.message || (ok ? 'Importação iniciada.' : 'Não foi possível importar.'), ok ? 'success' : 'warning');
         btn.disabled = false;
         if (ok) { estavaRodando = true; aviso.classList.remove('d-none'); setTimeout(acompanhar, 3000); }

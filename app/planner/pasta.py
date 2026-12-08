@@ -1,4 +1,4 @@
-"""Fonte das tarefas do Planner por pasta, sem Graph.
+"""Fonte das tarefas do Planner: a pasta preenchida pelo Power Automate.
 
 Um fluxo do Power Automate (com a conta de quem o criou, pelo conector do
 Planner) copia cada tarefa dos buckets de entrada para uma pasta do
@@ -60,7 +60,7 @@ class ErroTarefaPasta(RuntimeError):
 
 
 class FontePasta:
-    """Mesma interface que o importador usa do Graph: tarefas_do_plano e
+    """Interface que o importador usa: tarefas_do_plano e
     detalhes_tarefa. Os anexos vêm como arquivos locais (_arquivos)."""
 
     def __init__(self, raiz=None):
@@ -111,6 +111,5 @@ class FontePasta:
             "_tarefa_json": os.path.join(t["_pasta"], ARQUIVO_TAREFA),
             "description": t.get("description") or "",
             "checklist": {str(i): {"title": str(c)} for i, c in enumerate(checklist)},
-            "references": {},
             "_arquivos": arquivos,
         }

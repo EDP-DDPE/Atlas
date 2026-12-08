@@ -455,7 +455,7 @@ class PlannerImportacao(db.Model):
     # criado     : estudo criado pela importação
     # vinculado  : já existia estudo com o mesmo protocolo; só ligamos os dois
     # pendente   : faltou dado obrigatório; aguardando revisão no cadastro
-    # erro       : falhou (Graph, IA...); é tentado de novo até MAX_TENTATIVAS
+    # erro       : falhou (anexos, IA...); é tentado de novo até MAX_TENTATIVAS
     # ignorado   : descartado por um usuário
     # processando: em andamento (ou execução interrompida, retomada depois)
     STATUS = ('criado', 'vinculado', 'pendente', 'erro', 'ignorado', 'processando')

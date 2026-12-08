@@ -1,4 +1,4 @@
-"""Tela das importações do Planner: importar (com a conta de quem clica),
+"""Tela das importações do Planner: reler a pasta do Power Automate,
 acompanhar, revisar as pendentes no cadastro, reprocessar e ignorar."""
 
 import json
@@ -10,7 +10,6 @@ from flask import (Blueprint, render_template, jsonify, session, url_for, curren
 from app.auth import requires_permission
 from app.models import db, PlannerImportacao, Usuario
 from app.planner import importador
-from app.planner.graph import GraphErro, GraphPlanner, TokenUsuario
 from app.planner.pasta import FontePasta, pasta_entrada
 from app.utils.activity_log import registrar_log
 
@@ -29,33 +28,17 @@ def importacoes():
     return render_template("planner/importacoes.html", registros=registros,
                            contagem=contagem,
                            planos=importador.planos_configurados(),
-                           por_pasta=bool(pasta_entrada()),
+                           pasta=pasta_entrada(),
                            ultimo=importador.ultimo_resumo,
                            max_tentativas=importador.MAX_TENTATIVAS)
 
 
-def _graph_do_usuario():
-    """Graph com o acesso delegado de quem clicou. Devolve (graph, None) ou
-    (None, resposta JSON 401 pedindo a autorização do Planner)."""
-    cfg = current_app.config
-    token = TokenUsuario(cfg["AUTH_CLIENT_ID"], cfg["AUTH_CLIENT_SECRET"],
-                         cfg["AUTH_AUTHORITY"], session.get("refresh_token"))
-    try:
-        token.renovar()     # falha já aqui se o usuário não autorizou
-    except GraphErro as e:
-        current_app.logger.info("Planner: autorização necessária (%s)", e)
-        return None, (jsonify({
-            "success": False, "autorizar": url_for("auth.autorizar_planner"),
-            "message": "Autorize o Atlas a ler o Planner com a sua conta."}), 401)
-    return GraphPlanner(token), None
-
-
-def _rodar_em_segundo_plano(app, id_usuario, graph):
+def _rodar_em_segundo_plano(app, id_usuario, fonte):
     def alvo():
         with app.app_context():
             try:
                 usuario = db.session.get(Usuario, id_usuario)
-                importador.sincronizar(usuario, graph)
+                importador.sincronizar(usuario, fonte)
             except Exception:
                 current_app.logger.exception("Planner: falha na sincronização manual")
             finally:
@@ -69,19 +52,18 @@ def _rodar_em_segundo_plano(app, id_usuario, graph):
 def sincronizar():
     if not importador.planos_configurados():
         return jsonify({"success": False,
-                        "message": "Nenhum Planner configurado no servidor (.env)."}), 400
+                        "message": "Nenhum Planner configurado."}), 400
     if importador._execucao.locked():
         return jsonify({"success": False,
                         "message": "Já há uma sincronização em andamento."}), 409
-    if pasta_entrada():
-        graph = FontePasta()        # tarefas copiadas pelo Power Automate
-    else:
-        graph, erro = _graph_do_usuario()
-        if erro:
-            return erro
+    if not pasta_entrada():
+        return jsonify({"success": False,
+                        "message": "Pasta do Planner não encontrada no servidor. Confira se a "
+                                   "pasta Atlas-Planner está sincronizada na raiz do Atlas "
+                                   "(ou o PLANNER_PASTA_ENTRADA no .env)."}), 400
     # Cada tarefa passa pela IA e pode levar um minuto: roda em segundo plano
     # e a tela recarrega a lista.
-    _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario, graph)
+    _rodar_em_segundo_plano(current_app._get_current_object(), g.user.id_usuario, FontePasta())
     registrar_log("planner_sincronizar", "planner", None, "Iniciou a importação dos Planners")
     return jsonify({"success": True,
                     "message": "Importação iniciada. A lista atualiza sozinha."}), 202
