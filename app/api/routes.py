@@ -116,11 +116,29 @@ def buscar_instalacao(numero):
     return None
 
 
+def latlong_da_instalacao(cliente):
+    """(latitude, longitude) de atlas.INSTALACOES; (None, None) se vazio."""
+    if cliente is None:
+        return None, None
+    try:
+        lat, lon = cliente.LATITUDE, cliente.LONGITUDE
+        if lat is None or lon is None:
+            return None, None
+        lat = float(str(lat).strip().replace(",", "."))
+        lon = float(str(lon).strip().replace(",", "."))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+            return None, None
+        return lat, lon
+    except Exception:
+        db.session.rollback()
+        return None, None
+
+
 def buscar_latlong_instalacao(numero):
     """(latitude, longitude) do estudo mais recente da mesma instalação.
 
-    INSTALACOES não tem coordenadas; a localização do cliente fica nos
-    estudos já cadastrados para aquela UC. Retorna (None, None) se não houver.
+    Reserva para quando atlas.INSTALACOES não tem a coordenada da UC.
+    Retorna (None, None) se não houver.
     """
     try:
         uc = int(str(numero).strip())
@@ -145,10 +163,12 @@ def get_cliente_by_instalacao(instalacao):
         cliente = buscar_instalacao(instalacao)
     except Exception:
         cliente = None
-    try:
-        latitude, longitude = buscar_latlong_instalacao(instalacao)
-    except Exception:
-        latitude, longitude = None, None
+    latitude, longitude = latlong_da_instalacao(cliente)
+    if latitude is None:
+        try:
+            latitude, longitude = buscar_latlong_instalacao(instalacao)
+        except Exception:
+            latitude, longitude = None, None
 
     if cliente is None and latitude is None:
         return Response(status=204)

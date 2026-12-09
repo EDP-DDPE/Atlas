@@ -120,7 +120,26 @@ class TestApiClienteLatLong:
         c = MagicMock()
         c.EMPRESA, c.INSTALACAO, c.CNPJ = "EDP SP", "000123456", "00000000000100"
         c.TIPO_CLIENTE, c.CARGA, c.NOME_PARCEIRO, c.CEP = "A4", 100, "Cliente X", "01000000"
+        c.LATITUDE, c.LONGITUDE = None, None
         return c
+
+    def test_latlong_da_tabela_instalacoes_tem_prioridade(self, auth_client):
+        client, _ = auth_client
+        cli = self._cliente()
+        cli.LATITUDE, cli.LONGITUDE = "-23,123", "-46.456"
+        with patch("app.api.routes.buscar_instalacao", return_value=cli), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(-1.0, -1.0)) as reserva:
+            data = client.get("/api/cliente/123456").get_json()
+        assert data["latitude"] == -23.123 and data["longitude"] == -46.456
+        reserva.assert_not_called()
+
+    def test_latlong_invalida_na_tabela_ignorada(self):
+        from app.api.routes import latlong_da_instalacao
+        cli = self._cliente()
+        cli.LATITUDE, cli.LONGITUDE = "0", "0"
+        assert latlong_da_instalacao(cli) == (None, None)
+        cli.LATITUDE, cli.LONGITUDE = "abc", "-46"
+        assert latlong_da_instalacao(cli) == (None, None)
 
     def test_retorna_latlong_do_estudo(self, auth_client):
         client, _ = auth_client
