@@ -70,6 +70,10 @@ class Instalacao(db.Model):
     TIPO_CLIENTE = db.Column(db.Text, nullable=True)
     NOME_PARCEIRO = db.Column(db.Text, nullable=True)
     CEP = db.Column(db.Text, nullable=True)
+    # LAT/LONG da tabela. deferred: só entram no SELECT quando acessadas, então uma base sem as
+    # colunas (ex.: SQLDB local ainda não sincronizado) não quebra as buscas.
+    LATITUDE = db.deferred(db.Column("LAT", db.Text, nullable=True))
+    LONGITUDE = db.deferred(db.Column("LONG", db.Text, nullable=True))
 
 
 class Usuario(db.Model):

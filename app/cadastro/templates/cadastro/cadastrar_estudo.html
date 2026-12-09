@@ -879,6 +879,22 @@ $(document).ready(function() {
         var instalacao_value=$(this).val();
         if (instalacao_value) {
             $.get('/api/cliente/' + instalacao_value, function(data) {
+                // 204 (instalação não encontrada) chega aqui sem corpo
+                if (!data) return;
+
+                // Localização do cliente (último estudo da mesma UC): preenche
+                // a aba Localização; o change normaliza e move o mapa.
+                if (data.latitude != null && data.longitude != null) {
+                    $('#latitude').val(Number(data.latitude).toFixed(8));
+                    $('#longitude').val(Number(data.longitude).toFixed(8)).trigger('change');
+                }
+
+                // EDP, regional, município e responsável da instalação
+                if (window.preSelecionarLocalizacao) {
+                    window.preSelecionarLocalizacao(data);
+                }
+
+                if (!data.instalacao) return;
                 $('#instalacao').val(data.instalacao)
                 if (data.cnpj) {
 <!--                    $('#CNPJ').val(data.cnpj).mask('00.000.000/0000-00');-->

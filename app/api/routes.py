@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, flash, Response, request
 from app.models import db, Estudo, get_dashboard_stats, listar_estudos, obter_estudo, Municipio, TipoSolicitacao, \
-    Regional, Circuito, RespRegiao, Usuario, Subestacao, Instalacao, Empresa, Socio, FatorK, Alternativa
+    Regional, Circuito, RespRegiao, Usuario, Subestacao, Instalacao, Empresa, Socio, FatorK, Alternativa, EDP
 import requests
+import unicodedata
 import re
 import os
 import subprocess
@@ -116,13 +117,165 @@ def buscar_instalacao(numero):
     return None
 
 
+def latlong_da_instalacao(cliente):
+    """(latitude, longitude) de atlas.INSTALACOES; (None, None) se vazio."""
+    if cliente is None:
+        return None, None
+    try:
+        lat, lon = cliente.LATITUDE, cliente.LONGITUDE
+        if lat is None or lon is None:
+            return None, None
+        lat = float(str(lat).strip().replace(",", "."))
+        lon = float(str(lon).strip().replace(",", "."))
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+            return None, None
+        return lat, lon
+    except Exception:
+        db.session.rollback()
+        return None, None
+
+
+def buscar_latlong_instalacao(numero):
+    """(latitude, longitude) do estudo mais recente da mesma instalação.
+
+    Reserva para quando atlas.INSTALACOES não tem a coordenada da UC.
+    Retorna (None, None) se não houver.
+    """
+    try:
+        uc = int(str(numero).strip())
+    except (TypeError, ValueError):
+        return None, None
+    estudo = (
+        Estudo.query
+        .filter(Estudo.instalacao == uc,
+                Estudo.latitude_cliente.isnot(None),
+                Estudo.longitude_cliente.isnot(None))
+        .order_by(Estudo.id_estudo.desc())
+        .first()
+    )
+    if estudo is None:
+        return None, None
+    return float(estudo.latitude_cliente), float(estudo.longitude_cliente)
+
+
+def _sem_acento(texto):
+    texto = unicodedata.normalize("NFKD", str(texto or ""))
+    return "".join(c for c in texto if not unicodedata.combining(c)).upper().strip()
+
+
+def _id_edp_por_sigla(sigla):
+    """id_edp de 'SP'/'ES' (atlas.edp.empresa); None se não houver."""
+    if not sigla:
+        return None
+    edp = EDP.query.filter(EDP.empresa == sigla).first()
+    return edp.id_edp if edp is not None else None
+
+
+def _sigla_edp_da_empresa(empresa):
+    """EMPRESA da INSTALACOES -> 'SP' (BAND) ou 'ES' (ESCE)."""
+    e = _sem_acento(empresa)
+    if "BAND" in e or e in ("SP", "EDP SP"):
+        return "SP"
+    if "ESCE" in e or e in ("ES", "EDP ES"):
+        return "ES"
+    return None
+
+
+def consultar_cep(cep):
+    """(município, UF) pelo ViaCEP; (None, None) se não achar ou sem rede."""
+    cep = only_digits(cep or "")
+    if len(cep) != 8:
+        return None, None
+    try:
+        r = requests.get(f"https://viacep.com.br/ws/{cep}/json/", timeout=4)
+        dados = r.json() if r.status_code == 200 else {}
+    except Exception:
+        return None, None
+    if not dados or dados.get("erro"):
+        return None, None
+    return dados.get("localidade"), dados.get("uf")
+
+
+def _municipio_por_nome(nome, id_edp):
+    """Município da EDP pelo nome, sem diferenciar acento nem maiúsculas."""
+    if not nome or id_edp is None:
+        return None
+    m = buscar_municipio(nome, id_edp)
+    if m is not None:
+        return m
+    alvo = _sem_acento(nome)
+    for m in Municipio.query.filter_by(id_edp=id_edp).all():
+        if _sem_acento(m.municipio) == alvo:
+            return m
+    return None
+
+
+def responsavel_atual(id_regional):
+    """id_resp_regiao do responsável mais recente (maior ano_ref) da regional."""
+    if not id_regional:
+        return None
+    r = (RespRegiao.query.filter(RespRegiao.id_regional == id_regional)
+         .order_by(RespRegiao.ano_ref.desc(), RespRegiao.id_resp_regiao.desc()).first())
+    return r.id_resp_regiao if r is not None else None
+
+
+def localizacao_da_instalacao(cliente, numero):
+    """EDP, regional, município e responsável para pré-selecionar no cadastro.
+
+    EDP vem da EMPRESA (BAND = SP, ESCE = ES); o município, do CEP (ViaCEP).
+    Sem CEP utilizável, usa o último estudo da mesma instalação.
+    """
+    loc = {"id_edp": None, "id_regional": None, "id_municipio": None, "id_resp_regiao": None}
+
+    sigla = _sigla_edp_da_empresa(cliente.EMPRESA) if cliente is not None else None
+    municipio = None
+    if cliente is not None and cliente.CEP:
+        nome, uf = consultar_cep(cliente.CEP)
+        sigla = sigla or (uf if uf in ("SP", "ES") else None)
+        municipio = _municipio_por_nome(nome, _id_edp_por_sigla(sigla))
+    loc["id_edp"] = _id_edp_por_sigla(sigla)
+
+    if municipio is not None:
+        loc.update(id_edp=municipio.id_edp, id_municipio=municipio.id_municipio,
+                   id_regional=municipio.id_regional)
+    else:
+        try:
+            uc = int(str(numero).strip())
+        except (TypeError, ValueError):
+            uc = None
+        estudo = (Estudo.query.filter(Estudo.instalacao == uc)
+                  .order_by(Estudo.id_estudo.desc()).first()) if uc is not None else None
+        if estudo is not None and (loc["id_edp"] in (None, estudo.id_edp)):
+            loc.update(id_edp=estudo.id_edp, id_municipio=estudo.id_municipio,
+                       id_regional=estudo.id_regional)
+
+    loc["id_resp_regiao"] = responsavel_atual(loc["id_regional"])
+    return loc
+
+
 @api_bp.route("/api/cliente/<instalacao>")
 def get_cliente_by_instalacao(instalacao):
     try:
         cliente = buscar_instalacao(instalacao)
-        if cliente is None:
-            return Response(status=204)
-        return jsonify({
+    except Exception:
+        cliente = None
+    latitude, longitude = latlong_da_instalacao(cliente)
+    if latitude is None:
+        try:
+            latitude, longitude = buscar_latlong_instalacao(instalacao)
+        except Exception:
+            latitude, longitude = None, None
+
+    if cliente is None and latitude is None:
+        return Response(status=204)
+
+    dados = {'latitude': latitude, 'longitude': longitude}
+    try:
+        dados.update(localizacao_da_instalacao(cliente, instalacao))
+    except Exception:
+        db.session.rollback()
+    if cliente is not None:
+        dados.update({
             'regiao': cliente.EMPRESA,
             'instalacao': cliente.INSTALACAO,
             'cnpj': cliente.CNPJ,
@@ -132,7 +285,9 @@ def get_cliente_by_instalacao(instalacao):
             'nome': cliente.NOME_PARCEIRO,
             'cep': cliente.CEP
         })
-    except Exception as e:
+    try:
+        return jsonify(dados)
+    except Exception:
         return Response(status=204)
 
 
