@@ -889,6 +889,11 @@ $(document).ready(function() {
                     $('#longitude').val(Number(data.longitude).toFixed(8)).trigger('change');
                 }
 
+                // EDP, regional, município e responsável da instalação
+                if (window.preSelecionarLocalizacao) {
+                    window.preSelecionarLocalizacao(data);
+                }
+
                 if (!data.instalacao) return;
                 $('#instalacao').val(data.instalacao)
                 if (data.cnpj) {

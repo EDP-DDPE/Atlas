@@ -116,6 +116,11 @@ class TestApiCliente:
 class TestApiClienteLatLong:
     """/api/cliente/<instalacao> devolve a localização do último estudo da UC."""
 
+    @pytest.fixture(autouse=True)
+    def _sem_viacep(self):
+        with patch("app.api.routes.consultar_cep", return_value=(None, None)):
+            yield
+
     def _cliente(self):
         c = MagicMock()
         c.EMPRESA, c.INSTALACAO, c.CNPJ = "EDP SP", "000123456", "00000000000100"
@@ -177,6 +182,54 @@ class TestApiClienteLatLong:
         with app.app_context():
             assert buscar_latlong_instalacao("abc") == (None, None)
             assert buscar_latlong_instalacao("987654321012") == (None, None)
+
+
+class TestApiClienteLocalizacao:
+    """EDP, regional, município e responsável pré-selecionados pela instalação."""
+
+    def _cliente(self, empresa="BAND", cep="13010000"):
+        c = MagicMock()
+        c.EMPRESA, c.CEP = empresa, cep
+        return c
+
+    def test_sigla_edp(self):
+        from app.api.routes import _sigla_edp_da_empresa
+        assert _sigla_edp_da_empresa("BAND") == "SP"
+        assert _sigla_edp_da_empresa("esce") == "ES"
+        assert _sigla_edp_da_empresa(None) is None
+
+    def test_municipio_pelo_cep(self, app):
+        from app.api.routes import localizacao_da_instalacao
+        from app.models import Municipio, RespRegiao
+        with app.app_context():
+            m = Municipio.query.filter_by(municipio="Campinas").first()
+            resp = RespRegiao.query.filter_by(id_regional=m.id_regional).first()
+            with patch("app.api.routes.consultar_cep", return_value=("Campinás", "SP")):
+                loc = localizacao_da_instalacao(self._cliente(), "123")
+            assert loc == {"id_edp": m.id_edp, "id_regional": m.id_regional,
+                           "id_municipio": m.id_municipio, "id_resp_regiao": resp.id_resp_regiao}
+
+    def test_sem_cep_so_edp(self, app):
+        from app.api.routes import localizacao_da_instalacao
+        from app.models import EDP
+        with app.app_context():
+            with patch("app.api.routes.consultar_cep", return_value=(None, None)):
+                loc = localizacao_da_instalacao(self._cliente(cep=None), "987654321012")
+            assert loc["id_edp"] == EDP.query.filter_by(empresa="SP").first().id_edp
+            assert loc["id_municipio"] is None and loc["id_resp_regiao"] is None
+
+    def test_endpoint_inclui_localizacao(self, auth_client):
+        client, _ = auth_client
+        cli = MagicMock()
+        cli.EMPRESA, cli.INSTALACAO, cli.CNPJ = "BAND", "1", None
+        cli.TIPO_CLIENTE, cli.CARGA, cli.NOME_PARCEIRO, cli.CEP = "A4", 1, "X", None
+        cli.LATITUDE, cli.LONGITUDE = None, None
+        loc = {"id_edp": 1, "id_regional": 2, "id_municipio": 3, "id_resp_regiao": 4}
+        with patch("app.api.routes.buscar_instalacao", return_value=cli), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(None, None)), \
+             patch("app.api.routes.localizacao_da_instalacao", return_value=loc):
+            data = client.get("/api/cliente/1").get_json()
+        assert data["id_regional"] == 2 and data["id_resp_regiao"] == 4
 
 
 class TestApiCnpj:

@@ -81,6 +81,43 @@ $(document).ready(function() {
         }
     });
 
+    // 🔹 Pré-seleção vinda da busca por instalação: {id_edp, id_regional,
+    // id_municipio, id_resp_regiao}. Carrega as listas na ordem da cascata e
+    // escolhe cada valor, sem disparar os change (que limpariam os filhos).
+    window.preSelecionarLocalizacao = function(loc) {
+        if (!loc || !loc.id_edp) return;
+        $('#edp-select').val(String(loc.id_edp));
+        if (!loc.id_regional) {
+            $('#edp-select').trigger('change');   // ao menos carrega as regionais
+            return;
+        }
+        var $reg = $('#regional-select'), $mun = $('#municipio-select'), $resp = $('#resp-regiao-select');
+        showLoading($reg);
+        showLoading($mun, "Carregando municípios...");
+        showLoading($resp, "Carregando responsáveis...");
+
+        $.get('/api/regionais/' + loc.id_edp).done(function(data) {
+            populateSelect($reg, data.regionais, 'Selecione uma regional...');
+            $reg.val(String(loc.id_regional));
+
+            $.get('/api/municipios_by_regional/' + loc.id_regional).done(function(d) {
+                populateSelect($mun, d.municipios, 'Selecione um município...');
+                if (loc.id_municipio) $mun.val(String(loc.id_municipio));
+            }).fail(function() {
+                $mun.prop('disabled', false).empty().append('<option>Erro ao carregar municípios</option>');
+            });
+
+            $.get('/api/resp_regioes/' + loc.id_regional).done(function(d) {
+                populateSelect($resp, d.responsaveis, 'Selecione um responsável...');
+                if (loc.id_resp_regiao) $resp.val(String(loc.id_resp_regiao));
+            }).fail(function() {
+                $resp.prop('disabled', false).empty().append('<option>Erro ao carregar responsáveis</option>');
+            });
+        }).fail(function() {
+            $reg.prop('disabled', false).empty().append('<option>Erro ao carregar regionais</option>');
+        });
+    };
+
     // 🔹 Município → apenas habilita se selecionado (sem carregar nada)
     $('#municipio-select').change(function() {
         var municipioId = $(this).val();
