@@ -113,6 +113,53 @@ class TestApiCliente:
             assert resp.status_code in (200, 204, 404)
 
 
+class TestApiClienteLatLong:
+    """/api/cliente/<instalacao> devolve a localização do último estudo da UC."""
+
+    def _cliente(self):
+        c = MagicMock()
+        c.EMPRESA, c.INSTALACAO, c.CNPJ = "EDP SP", "000123456", "00000000000100"
+        c.TIPO_CLIENTE, c.CARGA, c.NOME_PARCEIRO, c.CEP = "A4", 100, "Cliente X", "01000000"
+        return c
+
+    def test_retorna_latlong_do_estudo(self, auth_client):
+        client, _ = auth_client
+        with patch("app.api.routes.buscar_instalacao", return_value=self._cliente()), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(-23.5, -46.6)):
+            resp = client.get("/api/cliente/123456")
+        assert resp.status_code == 200
+        data = resp.get_json()
+        assert data["latitude"] == -23.5 and data["longitude"] == -46.6
+        assert data["nome"] == "Cliente X"
+
+    def test_sem_estudo_latlong_nulo(self, auth_client):
+        client, _ = auth_client
+        with patch("app.api.routes.buscar_instalacao", return_value=self._cliente()), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(None, None)):
+            data = client.get("/api/cliente/123456").get_json()
+        assert data["latitude"] is None and data["nome"] == "Cliente X"
+
+    def test_so_latlong_sem_instalacao(self, auth_client):
+        client, _ = auth_client
+        with patch("app.api.routes.buscar_instalacao", return_value=None), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(-20.3, -40.3)):
+            resp = client.get("/api/cliente/999")
+        assert resp.status_code == 200
+        assert resp.get_json()["latitude"] == -20.3
+
+    def test_nada_encontrado_204(self, auth_client):
+        client, _ = auth_client
+        with patch("app.api.routes.buscar_instalacao", return_value=None), \
+             patch("app.api.routes.buscar_latlong_instalacao", return_value=(None, None)):
+            assert client.get("/api/cliente/999").status_code == 204
+
+    def test_busca_latlong_ultimo_estudo(self, app):
+        from app.api.routes import buscar_latlong_instalacao
+        with app.app_context():
+            assert buscar_latlong_instalacao("abc") == (None, None)
+            assert buscar_latlong_instalacao("987654321012") == (None, None)
+
+
 class TestApiCnpj:
     def test_consulta_cnpj_externo(self, auth_client):
         """Consulta de CNPJ na ReceitaWS deve ser tratada mesmo offline."""

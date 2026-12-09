@@ -116,13 +116,46 @@ def buscar_instalacao(numero):
     return None
 
 
+def buscar_latlong_instalacao(numero):
+    """(latitude, longitude) do estudo mais recente da mesma instalação.
+
+    INSTALACOES não tem coordenadas; a localização do cliente fica nos
+    estudos já cadastrados para aquela UC. Retorna (None, None) se não houver.
+    """
+    try:
+        uc = int(str(numero).strip())
+    except (TypeError, ValueError):
+        return None, None
+    estudo = (
+        Estudo.query
+        .filter(Estudo.instalacao == uc,
+                Estudo.latitude_cliente.isnot(None),
+                Estudo.longitude_cliente.isnot(None))
+        .order_by(Estudo.id_estudo.desc())
+        .first()
+    )
+    if estudo is None:
+        return None, None
+    return float(estudo.latitude_cliente), float(estudo.longitude_cliente)
+
+
 @api_bp.route("/api/cliente/<instalacao>")
 def get_cliente_by_instalacao(instalacao):
     try:
         cliente = buscar_instalacao(instalacao)
-        if cliente is None:
-            return Response(status=204)
-        return jsonify({
+    except Exception:
+        cliente = None
+    try:
+        latitude, longitude = buscar_latlong_instalacao(instalacao)
+    except Exception:
+        latitude, longitude = None, None
+
+    if cliente is None and latitude is None:
+        return Response(status=204)
+
+    dados = {'latitude': latitude, 'longitude': longitude}
+    if cliente is not None:
+        dados.update({
             'regiao': cliente.EMPRESA,
             'instalacao': cliente.INSTALACAO,
             'cnpj': cliente.CNPJ,
@@ -132,7 +165,9 @@ def get_cliente_by_instalacao(instalacao):
             'nome': cliente.NOME_PARCEIRO,
             'cep': cliente.CEP
         })
-    except Exception as e:
+    try:
+        return jsonify(dados)
+    except Exception:
         return Response(status=204)
 
 
