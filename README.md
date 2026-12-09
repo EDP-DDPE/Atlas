@@ -1,122 +1,120 @@
-# Sistema GCI Web - Flask + SQL Server
+# Atlas
 
-Sistema web para gerenciamento de estudos de viabilidade elétrica, desenvolvido em Flask com SQL Server.
+Sistema web interno do **Planejamento da Expansão (DDPE) da EDP** para gerenciar os processos que a área emite: cadastro e acompanhamento de estudos de viabilidade (Orçamento Estimado, Orçamento de Conexão e demais tipos de solicitação), alternativas técnicas, emissão dos documentos Word, aprovação gerencial e cadastros de apoio (subestações, circuitos, municípios, regionais, empresas).
 
-## 🚀 Características
+Feito em **Flask + SQLAlchemy**, com banco **SQL Server** e login pela conta corporativa (**Microsoft Entra ID**).
 
-- **Performance Otimizada**: Evita o problema N+1 através de relacionamentos SQLAlchemy bem configurados
-- **SQL Server Nativo**: Conexão otimizada com SQL Server usando pyodbc
-- **API RESTful**: Endpoints JSON para integração e frontend
-- **Pool de Conexões**: Gerenciamento inteligente de conexões com banco
-- **Configuração Flexível**: Suporte a múltiplos ambientes via variáveis de ambiente
+## 🧭 Funcionalidades
+
+| Área | O que faz | Onde fica |
+|---|---|---|
+| Estudos | Cadastro, edição, listagem com filtros, anexos e histórico de status | `app/cadastro`, `app/listar`, `app/status` |
+| Alternativas | Alternativas técnicas de cada estudo (carga/geração, demandas, imagem) | `app/alternativa` |
+| Documentos Word | Gera o documento do estudo a partir do modelo do tipo de solicitação, já com etapas e alternativas preenchidas | `app/utils/docx_helper.py`, `app/utils/documento_estudo.py` |
+| Importação dos Planners | Cria estudos a partir das tarefas dos Planners de orçamento | `app/planner` |
+| Aprovação gerencial | Fila de aprovação e mudança de status pela gestão | `app/gerencial` |
+| Análise de OVs e Notas | Situação das OVs/Notas e vínculo com estudos do Atlas | `app/analises_ovs_notas` |
+| Assistente Atlas | Chat com IA que consulta o banco e analisa dados | `app/bot` |
+| Cadastros de apoio | Subestações, circuitos (com mapa), municípios, regionais, responsáveis por região, empresas, tipos de solicitação e de status | pastas homônimas em `app/` |
+| Aparência | Temas, cor de destaque, tamanho do texto e meses de conscientização | `app/preferencias` |
+| Novidades | Tela de novidades com "não exibir novamente" por usuário | `app/novidades` |
+| Expansion 3D | Ticket de login único para abrir o Expansion 3D | `app/expansion` |
+| Administração e deploy | Usuários, permissões, logs de atividade e atualização do servidor por webhook | `app/admin`, `app/user`, `app/deploy` |
 
 ## 📋 Pré-requisitos
 
-### Sistema
-- Python 3.8+
-- SQL Server 2016+ ou SQL Server Express
-- Driver ODBC do SQL Server
+- Python 3.11+
+- SQL Server com o schema `atlas` (em produção, um SQLDB local sincronizado com o SQL Server na nuvem)
+- [Driver ODBC do SQL Server](https://learn.microsoft.com/sql/connect/odbc/download-odbc-driver-for-sql-server) (17 ou 18)
+- App Registration no Entra ID para o login
 
-### Driver ODBC
+## ⚡ Instalação
 
-#### Windows
 ```bash
-# Baixe e instale de:
-# https://docs.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server
-```
+git clone https://github.com/EDP-DDPE/Atlas.git
+cd Atlas
 
-#### Linux (Ubuntu/Debian)
-```bash
-sudo apt-get update
-sudo apt-get install -y curl
-
-# Adicionar repositório Microsoft
-curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
-curl https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list > /etc/apt/sources.list.d/mssql-release.list
-
-# Instalar driver
-sudo apt-get update
-sudo ACCEPT_EULA=Y apt-get install -y msodbcsql17
-sudo apt-get install -y unixodbc-dev
-```
-
-#### macOS
-```bash
-brew tap microsoft/mssql-release https://github.com/Microsoft/homebrew-mssql-release
-brew update
-HOMEBREW_NO_ENV_FILTERING=1 ACCEPT_EULA=Y brew install msodbcsql17 mssql-tools
-```
-
-## ⚡ Instalação Rápida
-
-### Opção 1: Setup Automatizado
-```bash
-# Clone o repositório
-git clone <repository-url>
-cd gci-web
-
-# Execute o setup automatizado
-python setup.py
-
-# Edite as configurações
-nano .env
-
-# Ative o ambiente virtual
-source venv/bin/activate  # Linux/Mac
-# ou
-venv\Scripts\activate     # Windows
-
-# Execute a aplicação
-python app.py
-```
-
-### Opção 2: Instalação Manual
-```bash
-# 1. Criar ambiente virtual
 python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# ou venv\Scripts\activate (Windows)
+venv\Scripts\activate          # Windows
+# source venv/bin/activate      # Linux
 
-# 2. Instalar dependências
 pip install -r requirements.txt
 
-# 3. Configurar variáveis de ambiente
-cp .env.example .env
-nano .env  # Editar configurações
+# crie o .env (veja abaixo) e teste a conexão
+flask --app run test-db
 
-# 4. Testar conexão
-python database.py
-
-# 5. Criar tabelas
-flask init-db
-
-# 6. Executar aplicação
-python app.py
+# rode em modo desenvolvimento
+python run.py
 ```
 
-## ⚙️ Configuração
+Em produção o app é servido por `wsgi.py` (logs em `logs/atlas.log`), atrás de um proxy HTTPS.
 
-### Variáveis de Ambiente Principais
+## ⚙️ Configuração (`.env`)
 
-Edite o arquivo `.env` com suas configurações:
+O `.env` não é versionado. Principais variáveis:
 
 ```env
+# Flask / login Microsoft
+FLASK_SECRET=chave-secreta
+CLIENT_ID=...
+CLIENT_SECRET=...
+TENANT_ID=...
+HOST=servidor-do-atlas          # monta https://HOST/auth/callback
+# REDIRECT_URI=https://.../auth/callback   (opcional, sobrepõe o HOST)
+
 # SQL Server
-SQLSERVER_HOST=localhost
+SQLSERVER_HOST=...
 SQLSERVER_PORT=1433
-SQLSERVER_DATABASE=atlas_db
-SQLSERVER_USERNAME=sa
-SQLSERVER_PASSWORD=YourPassword123!
+SQLSERVER_DATABASE=...
+SQLSERVER_DRIVER=ODBC Driver 18 for SQL Server
+SQLSERVER_AUTH=sql              # sql (usuário/senha, qualidade) ou windows (produção/SQLDB local)
+SQLSERVER_USERNAME=...
+SQLSERVER_PASSWORD=...
+SQLSERVER_ENCRYPT=yes
+TRUST_SERVER_CERTIFICATE=no
 
-# Driver (ajuste conforme sua instalação)
-SQLSERVER_DRIVER=ODBC Driver 17 for SQL Server
+# IA (cadastro assistido, importação dos Planners e assistente)
+LLM_URL=...
+LLM_TOKEN=...
+# LLM_MODEL=...
 
-# Flask
-SECRET_KEY=sua-chave-secreta-aqui
-FLASK_DEBUG=false
+# Opcionais
+# DEPLOY_KEY=...                # liga o POST /deploy (header X-DEPLOY-KEY)
+# EXPANSION_URL=... / EXPANSION_SECRET=...
+# CIRCUITOS_SAS_URL=... / AZCOPY_PATH=azcopy
+# STATIC_MAX_AGE=600
+# SQLALCHEMY_POOL_SIZE=10, SQLALCHEMY_MAX_OVERFLOW=20, SQLALCHEMY_POOL_TIMEOUT=30, SQLALCHEMY_POOL_RECYCLE=3600
+# SQLALCHEMY_ECHO=false
 ```
 
-### Importação de estudos dos Planners
+O `run.py` usa o repositório de certificados do sistema (`truststore`), necessário na rede da EDP para as chamadas HTTPS ao Graph e à IA.
+
+## 🗄️ Banco de dados
+
+Todas as tabelas ficam no schema `atlas`. Os scripts estão em `sql_files/`:
+
+| Script | Uso |
+|---|---|
+| `gciweb_schema.sql` | Schema completo |
+| `views.sql`, `index.sql`, `index_analises_ovs_notas.sql` | Views e índices |
+| `create_planner_importacoes.sql` | Tabela da importação dos Planners (rodar antes de usar a tela) |
+| `alter_*.sql`, `estudos_num_doc_unique.sql` | Alterações pontuais |
+
+> **Tabela nova:** em produção o Atlas usa um SQLDB local sincronizado com o SQL Server na nuvem. Todo script que cria tabela precisa ter chave primária e terminar com
+> `ALTER TABLE atlas.<tabela> ENABLE CHANGE_TRACKING;` (com o change tracking já ligado no banco).
+
+Comandos Flask: `flask --app run test-db`, `flask --app run db-info` e `flask --app run init-db`.
+
+## 📝 Documentos Word
+
+Os modelos ficam em `templates_docs/` no servidor (fora do git), com o nome `doc_<tipo>_<versão>_<fluxo>.docx`, e são enviados pela tela **Tipos de Solicitação**. Na emissão, os content controls do modelo são preenchidos com os dados do estudo:
+
+- `_L1` a `_L6`: linhas da tabela de etapas (`_L1` = situação atual);
+- `_A<n>`: espaços de alternativa, preenchidos com as alternativas cadastradas no estudo. Nos modelos de fluxo reverso (`_1`), as alternativas são agrupadas por letra (A, B, C, D, D1, D2, E, E1, E2, F).
+
+Sem alternativas cadastradas, valem as respostas dadas na hora de emitir.
+
+## 📥 Importação de estudos dos Planners
 
 Os Planners **Orçamento Estimado** (bucket *Notas em Aberto*) e **Orçamento de
 Conexão** (bucket *2ª Etapa - Planejamento da Expansão*) chegam ao Atlas por um
@@ -154,348 +152,6 @@ importa as tarefas novas.
 # PLANNER_CONEXAO_BUCKET=2ª Etapa - Planejamento da Expansão
 ```
 
-### Configurações Avançadas
-
-```env
-# Pool de conexões
-SQLALCHEMY_POOL_SIZE=10
-SQLALCHEMY_MAX_OVERFLOW=20
-SQLALCHEMY_POOL_TIMEOUT=30
-SQLALCHEMY_POOL_RECYCLE=3600
-
-# SSL/Certificados
-TRUST_SERVER_CERTIFICATE=yes
-SQLSERVER_ENCRYPT=no
-
-# Timeouts
-CONNECTION_TIMEOUT=30
-COMMAND_TIMEOUT=30
-```
-
-## 🗄️ Estrutura do Banco de Dados
-
-O sistema utiliza o schema `atlas` no SQL Server com as seguintes tabelas principais:
-
-- **estudos**: Estudos de viabilidade
-- **empresas**: Empresas solicitantes
-- **usuarios**: Usuários do sistema
-- **regionais**: Regionais da empresa
-- **alternativas**: Alternativas técnicas
-- **anexos**: Arquivos anexados
-- **status_estudo**: Histórico de status
-
-### Criação do Schema
-
-```sql
--- Execute no SQL Server
-CREATE DATABASE atlas_db;
-USE atlas_db;
-
--- O schema será criado automaticamente pelo Flask
--- Ou execute o arquivo atlas_schema.sql
-```
-
-## 🔧 Comandos Disponíveis
-
-### Flask CLI
-```bash
-# Testar conexão
-flask test-db
-
-# Informações do banco
-flask db-info
-
-# Criar/recriar tabelas
-flask init-db
-```
-
-### Scripts Python
-```bash
-# Teste standalone de conexão
-python database.py
-
-# Verificar apenas requisitos
-python setup.py --check
-
-# Instalar apenas dependências
-python setup.py --deps
-```
-
-## 📚 API Endpoints
-
-### Estudos
-```http
-GET    /api/estudos              # Listar estudos (paginado)
-GET    /api/estudos/{id}         # Obter estudo específico
-POST   /api/estudos              # Criar estudo
-PUT    /api/estudos/{id}         # Atualizar estudo
-DELETE /api/estudos/{id}         # Remover estudo
-```
-
-### Dashboard
-```http
-GET    /api/dashboard/stats      # Estatísticas gerais
-```
-
-### Sistema
-```http
-GET    /                         # Status da aplicação
-GET    /health                   # Health check
-```
-
-### Exemplos de Uso
-
-#### Listar estudos com paginação
-```bash
-curl "http://localhost:5000/api/estudos?page=1&per_page=20"
-```
-
-#### Obter estudo específico
-```bash
-curl "http://localhost:5000/api/estudos/123"
-```
-
-## 🚀 Performance e Otimizações
-
-### Prevenção do Problema N+1
-
-O sistema utiliza estratégias otimizadas para evitar o problema N+1:
-
-```python
-# ❌ Problemático - gera N+1 queries
-estudos = Estudo.query.all()
-for estudo in estudos:
-    print(estudo.regional.regional)  # Query para cada estudo
-
-# ✅ Otimizado - apenas 1 query
-estudos = Estudo.query.options(
-    db.joinedload(Estudo.regional)
-).all()
-for estudo in estudos:
-    print(estudo.regional.regional)  # Dados já carregados
-```
-
-### Métodos Otimizados
-
-```python
-# Carregar estudo com todos relacionamentos
-estudo = Estudo.get_with_all_relations(estudo_id)
-
-# Listar com relacionamentos básicos
-estudos = Estudo.get_list_with_basic_relations().all()
-
-# Paginação otimizada
-from models import get_estudos_com_paginacao
-estudos = get_estudos_com_paginacao(page=1, per_page=20)
-```
-
-## 🔒 Segurança
-
-### Conexão com Banco
-- Pool de conexões com timeout
-- Parâmetros escapados automaticamente
-- Isolamento de transações
-- Conexões SSL configuráveis
-
-### Aplicação
-- Chave secreta para sessões
-- Validação de entrada
-- CORS configurável
-- Headers de segurança
-
-## 📊 Monitoramento
-
-### Logs
-```python
-# Habilitar logs SQL (apenas desenvolvimento)
-SQLALCHEMY_ECHO=true
-
-# Configurar nível de log
-LOG_LEVEL=INFO
-```
-
-### Health Check
-```bash
-curl http://localhost:5000/health
-```
-
-### Métricas do Pool de Conexões
-```python
-# No código da aplicação
-from database import db_manager
-info = db_manager.db.engine.pool.status()
-```
-
-## 🐳 Deploy
-
-### Docker (Opcional)
-```dockerfile
-FROM python:3.11-slim
-
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-
-COPY . .
-EXPOSE 5000
-
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:create_app()"]
-```
-
-### Produção
-```bash
-# Usar Gunicorn para produção
-pip install gunicorn
-gunicorn --workers 4 --bind 0.0.0.0:5000 "app:create_app()"
-```
-
-## 🛠️ Desenvolvimento
-
-### Estrutura do Projeto
-```
-gci-web/
-├── app.py              # Aplicação Flask principal
-├── models.py           # Modelos SQLAlchemy
-├── database.py         # Conexão SQL Server
-├── setup.py            # Script de instalação
-├── requirements.txt    # Dependências Python
-├── .env.example        # Exemplo de configuração
-├── atlas_schema.sql   # Schema do banco
-└── README.md          # Esta documentação
-
-
-├── app/
-│ ├── alternativa
-│ │ ├── templates
-│ │ │ ├── alternativa
-│ │ │ │ └── alternativa.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── api
-│ │ ├── __init__.py  (Não tem nada)
-│ │ └── routes.py
-│ ├── auth
-│ │ ├── templates
-│ │ │ ├── auth
-│ │ │ │ └── login.html
-│ │ ├── __init__.py
-│ │ └── routes.py
-│ ├── cadastro
-│ │ ├── templates
-│ │ │ ├── cadastro
-│ │ │ │ ├── cadastrar_estudo.html
-│ │ │ │ └── editar_estudo.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── circuitos
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── deploy
-│ │ ├── __init__.py
-│ │ ├── restart_atlas.sh
-│ │ └── routes.py
-│ ├── listar
-│ │ ├── static
-│ │ │ ├── css
-│ │ │ │ └── listar_estudos.css
-│ │ │ └── js
-│ │ │ │ └── listar_estudos.js
-│ │ ├── templates
-│ │ │ ├── listar
-│ │ │ │ └── listar.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── main
-│ │ ├── static
-│ │ │ ├── css
-│ │ │ │ └── listar.css
-│ │ │ ├── images
-│ │ │ │ └── background.png
-│ │ │ └── js
-│ │ │ │ └── listar.js
-│ │ ├── templates
-│ │ │ ├── main
-│ │ │ │ └── index.html
-│ │ ├── __init__.py
-│ │ └── routes.py
-│ ├── municipios
-│ │ ├── templates
-│ │ │ └── municipios.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── static
-│ │ ├── css
-│ │ │ └── listar_unificado.css
-│ │ ├── js
-│ │ │ └── listar_unificado.js
-│ ├── status
-│ │ ├── templates
-│ │ │ ├── status
-│ │ │ │ └── status.html
-│ │ ├── __init__.py
-│ │ └── routes.py
-│ ├── subestacoes
-│ │ ├── templates
-│ │ │ ├── editar_subestacao.html
-│ │ │ ├── listar.html
-│ │ │ ├── nova_subestacao.html
-│ │ │ └── subestacoes.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── templates
-│ │ ├── base.html
-│ │ ├── lista_generica.html
-│ │ └── listar_unificado.html
-│ ├── user
-│ │ ├── templates
-│ │ │ ├── user
-│ │ │ │ └── user.html
-│ │ ├── __init__.py
-│ │ ├── forms.py
-│ │ └── routes.py
-│ ├── __init__.py
-│ ├── config.py
-│ ├── database.py
-│ ├── atlas_schema.sql
-│ ├── insert into tables.sql
-│ ├── models.py
-│ ├── schema.sql
-├── run.py
-├── .env
-├── .gitignore
-├── LICENSE
-├── README.md
-├── todo.py
-├── wsgi.py
-
-```
-
-### Adicionando Novos Models
-```python
-# Em models.py
-class NovoModel(db.Model):
-    __tablename__ = 'nova_tabela'
-    __table_args__ = {'schema': 'atlas'}
-    
-    id = db.Column(db.BigInteger, primary_key=True)
-    # ... outros campos
-```
-
-### Executando Testes
-```bash
-# Instalar dependências de teste
-pip install pytest pytest-flask
-
-# Executar testes
-pytest
-```
-
 ## 🎨 Temas e aparência
 
 Cada usuário escolhe como quer ver o Atlas no painel **Aparência** (ícone de meio círculo na barra superior, no menu do usuário ou no rodapé):
@@ -521,64 +177,31 @@ Arquivos:
 
 **Novo tema:** adicione o item em `TEMAS` (em `preferencias/routes.py`) e um bloco `:root[data-tema="<id>"]` com os tokens `--atlas-*` em `atlas-theme.css`.
 
-## 🔧 Troubleshooting
+## 🔒 Acesso
 
-### Problemas Comuns
+Toda rota exige login, exceto `/health`, a tela de login e o webhook de deploy. Quem entra pela Microsoft mas não tem cadastro (ou está bloqueado) no Atlas vê só a página inicial com o aviso; as APIs respondem 401/403 em JSON.
 
-#### Erro: "Driver not found"
+## 🧪 Testes
+
 ```bash
-# Verifique drivers instalados
-python -c "import pyodbc; print(pyodbc.drivers())"
-
-# Instale driver correto (veja seção pré-requisitos)
+pip install -r requirements-test.txt
+pytest
 ```
 
-#### Erro: "Login failed"
-```bash
-# Verifique credenciais no .env
-# Teste conexão manual no SQL Server
-sqlcmd -S localhost -U sa -P YourPassword123!
-```
+Os testes ficam em `tests/` (um arquivo por módulo) e rodam num SQLite em memória, com o login da Microsoft simulado (não precisam de SQL Server).
 
-#### Erro: "Connection timeout"
-```bash
-# Verifique se SQL Server aceita conexões TCP/IP
-# SQL Server Configuration Manager > Protocols > TCP/IP = Enabled
-# Reinicie o serviço SQL Server
-```
+## 🚀 Deploy
 
-#### Performance lenta
-```bash
-# Habilite logs para investigar
-SQLALCHEMY_ECHO=true
+O servidor roda o Atlas em `/var/www/atlas/Atlas` como serviço `atlas` (systemd). Um `POST /deploy` com o header `X-DEPLOY-KEY` executa `app/deploy/restart_atlas.sh`, que faz `git reset --hard origin/main`, instala as dependências e reinicia o serviço. Ou seja: o que é mesclado no `main` vai para produção no próximo deploy.
 
-# Verifique índices no banco
-# Use métodos otimizados dos models
-```
+Pastas geradas em runtime (não versionadas): `uploads/`, `templates_docs/`, `Atlas-Planner/`, `data/`, `logs/`, `flask_session/`.
 
-### Logs Úteis
-```bash
-# Ver logs de conexão
-tail -f app.log
+## 🔧 Problemas comuns
 
-# Logs do SQL Server
-# Windows: Event Viewer > Windows Logs > Application
-# Linux: /var/log/mssql/
-```
-
-## 📞 Suporte
-
-Para dúvidas e problemas:
-
-1. Verifique a documentação acima
-2. Execute o diagnóstico: `python setup.py --check`
-3. Teste a conexão: `flask test-db`
-4. Verifique os logs da aplicação
+- **Driver not found:** confira os drivers instalados com `python -c "import pyodbc; print(pyodbc.drivers())"` e ajuste `SQLSERVER_DRIVER`.
+- **CERTIFICATE_VERIFY_FAILED:** confirme que o `truststore` está instalado (vem no `requirements.txt`).
+- **Login volta com erro de redirect:** o `REDIRECT_URI` (ou `https://HOST/auth/callback`) precisa estar cadastrado no App Registration.
 
 ## 📄 Licença
 
-[Adicione informações de licença aqui]
-
----
-
-**🎯 Sistema GCI Web** - Desenvolvido para máxima performance com SQL Server
+Veja [LICENSE](LICENSE).
