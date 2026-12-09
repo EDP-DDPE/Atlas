@@ -655,7 +655,13 @@ class StatusNotas(db.Model):
 
 class NotasExtraidas(db.Model):
     __tablename__ = 'NOTAS_EXTRAIDAS'
-    __table_args__ = {'schema': 'atlas'}
+    # Uma NOTA por empresa (sql_files/unique_notas_extraidas.sql).
+    __table_args__ = (
+        db.Index('ux_notas_extraidas_nota_edp', 'NOTA', 'id_edp', unique=True,
+                 mssql_where=db.text('NOTA IS NOT NULL'),
+                 sqlite_where=db.text('NOTA IS NOT NULL')),
+        {'schema': 'atlas'},
+    )
 
     ID_NOTAS_EXTRAIDAS = db.Column(db.Integer, primary_key=True)
     NOTA = db.Column(db.String(100))
