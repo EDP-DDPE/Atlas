@@ -1,0 +1,123 @@
+{# Janela de novidades da página inicial: um carrossel com uma novidade por slide.
+   "Não ver mais" grava a preferência (até sair uma novidade nova) e fecha. #}
+{% from 'novidades/_macros.html' import hero %}
+{% include 'novidades/_estilos.html' %}
+
+<div class="modal fade" id="novidadesModal" tabindex="-1" aria-labelledby="novidadesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="novidadesModalLabel">
+                    <i class="fa-solid fa-bullhorn me-2 text-primary"></i>Novidades do Atlas
+                </h5>
+                <span class="nov-contador ms-auto me-3" id="novContador" aria-live="polite">
+                    1 de {{ novidades_lista | length }}
+                </span>
+                <button type="button" class="btn-close ms-0" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+
+            <div class="modal-body p-0">
+                <div id="novCarrossel" class="carousel slide" data-bs-interval="false" data-bs-touch="true">
+                    {% if novidades_lista | length > 1 %}
+                    <div class="carousel-indicators">
+                        {% for item in novidades_lista %}
+                        <button type="button" data-bs-target="#novCarrossel" data-bs-slide-to="{{ loop.index0 }}"
+                                {% if loop.first %}class="active" aria-current="true"{% endif %}
+                                aria-label="{{ item.titulo }}"></button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="carousel-inner">
+                        {% for item in novidades_lista %}
+                        <div class="carousel-item{% if loop.first %} active{% endif %}">
+                            {{ hero(item, titulo_tag='h3', saiba_mais=True) }}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if novidades_lista | length > 1 %}
+                    <button class="carousel-control-prev" type="button" data-bs-target="#novCarrossel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Anterior</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#novCarrossel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Próxima</span>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-outline-secondary" id="novNaoVerMais">
+                    <i class="fas fa-eye-slash me-1"></i>Não ver mais
+                </button>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('novidades.novidades') }}" class="btn btn-link">Todas as novidades</a>
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const el = document.getElementById('novidadesModal');
+        const modal = new bootstrap.Modal(el);
+        const carrossel = document.getElementById('novCarrossel');
+        const contador = document.getElementById('novContador');
+        const total = {{ novidades_lista | length }};
+
+        // Todos os slides com a altura do maior: a janela não "pula" ao trocar
+        function igualarAlturas() {
+            const heros = carrossel.querySelectorAll('.nov-hero');
+            heros.forEach(function (h) { h.style.minHeight = ''; });
+            let maior = 0;
+            carrossel.querySelectorAll('.carousel-item').forEach(function (item) {
+                const ativo = item.classList.contains('active');
+                if (!ativo) item.style.display = 'block';
+                maior = Math.max(maior, item.querySelector('.nov-hero').offsetHeight);
+                if (!ativo) item.style.display = '';
+            });
+            heros.forEach(function (h) { h.style.minHeight = maior + 'px'; });
+        }
+        el.addEventListener('shown.bs.modal', igualarAlturas);
+        window.addEventListener('resize', igualarAlturas);
+
+        modal.show();
+
+        carrossel.addEventListener('slid.bs.carousel', function (e) {
+            contador.textContent = (e.to + 1) + ' de ' + total;
+        });
+
+        // Setas do teclado trocam de slide com a janela aberta
+        el.addEventListener('keydown', function (e) {
+            if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+            const c = bootstrap.Carousel.getOrCreateInstance(carrossel);
+            e.key === 'ArrowLeft' ? c.prev() : c.next();
+        });
+
+        // Botões que abrem um painel (ex.: Aparência) fecham a janela antes
+        el.querySelectorAll('[data-nov-fecha-modal]').forEach(function (b) {
+            b.addEventListener('click', function () { modal.hide(); });
+        });
+
+        document.getElementById('novNaoVerMais').addEventListener('click', function () {
+            const btn = this;
+            btn.disabled = true;
+
+            salvarPrefNovidades(true).then(function (ok) {
+                btn.disabled = false;
+                if (!ok) {
+                    showToast('Não foi possível salvar a sua preferência.', 'error');
+                    return;
+                }
+                document.querySelectorAll('[data-nov-badge]').forEach(function (b) { b.remove(); });
+                modal.hide();
+                showToast('Pronto! As novidades ficam na página Novidades, no menu.', 'success');
+            });
+        });
+    });
+</script>

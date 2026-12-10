@@ -176,15 +176,15 @@
                         <li class="nav-item">
                             <a class="nav-link" href="{{ expansion_url }}" target="_blank" rel="noopener">
                                 <i class="fa-solid fa-cube"></i>Expansion 3D
-                                {% if novidades_pendente %}
-                                    <span class="badge rounded-pill bg-danger align-text-top">novo</span>
-                                {% endif %}
                             </a>
                         </li>
 
                         <li class="nav-item">
                             <a class="nav-link {% if bp == 'novidades' %}active{% endif %}" href="{{ url_for('novidades.novidades') }}">
                                 <i class="fa-solid fa-bullhorn"></i>Novidades
+                                {% if novidades_pendente %}
+                                    <span class="badge rounded-pill bg-danger align-text-top" data-nov-badge>novo</span>
+                                {% endif %}
                             </a>
                         </li>
                     </ul>
@@ -561,56 +561,9 @@
     </script>
     {% endif %}
 
-    <!-- Novidades ainda não vistas: abre automaticamente na página inicial -->
+    <!-- Novidades ainda não vistas: carrossel que abre automaticamente na página inicial -->
     {% if session.user and novidades_pendente and request.endpoint == 'main.home' %}
-        <div class="modal fade" id="novidadesModal" tabindex="-1" aria-labelledby="novidadesModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="novidadesModalLabel">
-                            <i class="fa-solid fa-bullhorn me-2 text-primary"></i>Novidades do Atlas
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                    </div>
-                    <div class="modal-body">
-                        {% include 'novidades/_conteudo.html' %}
-                    </div>
-                    <div class="modal-footer justify-content-between">
-                        <div class="form-check mb-0">
-                            <input class="form-check-input" type="checkbox" id="novNaoExibirModal">
-                            <label class="form-check-label" for="novNaoExibirModal">
-                                Não exibir novamente
-                            </label>
-                        </div>
-                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Fechar</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const el = document.getElementById('novidadesModal');
-                const check = document.getElementById('novNaoExibirModal');
-
-                new bootstrap.Modal(el).show();
-
-                // Só grava ao fechar: se o usuário desmarcar de novo antes de sair,
-                // nada é salvo.
-                el.addEventListener('hidden.bs.modal', function () {
-                    if (!check.checked) return;
-
-                    salvarPrefNovidades(true).then(function (ok) {
-                        if (ok) {
-                            document.querySelectorAll('.nav-link .badge.bg-danger')
-                                    .forEach(function (b) { b.remove(); });
-                        } else {
-                            showToast('Não foi possível salvar a sua preferência.', 'error');
-                        }
-                    });
-                });
-            });
-        </script>
+        {% include 'novidades/_carrossel.html' %}
     {% endif %}
 
     <script src="{{ url_for('main.static', filename='js/atlas-theme.js') }}"></script>
