@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from 'novidades/_macros.html' import hero %}
+{% block titulo %}{{ item.titulo }} · Novidades{% endblock %}
+{% block content %}
+{% include 'novidades/_estilos.html' %}
+
+<div class="row justify-content-center my-3">
+    <div class="col-xl-10">
+
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="{{ url_for('novidades.novidades') }}">Novidades</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ item.titulo }}</li>
+            </ol>
+        </nav>
+
+        {{ hero(item, titulo_tag='h1') }}
+
+        {% include 'novidades/itens/' ~ item.slug ~ '.html' %}
+
+        <div class="d-flex flex-wrap justify-content-between gap-2 mt-4">
+            {% if mais_antiga %}
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('novidades.novidade', slug=mais_antiga.slug) }}">
+                <i class="fas fa-arrow-left me-1"></i>{{ mais_antiga.titulo }}
+            </a>
+            {% else %}<span></span>{% endif %}
+
+            <a class="btn btn-outline-primary btn-sm" href="{{ url_for('novidades.novidades') }}">
+                <i class="fas fa-list me-1"></i>Todas as novidades
+            </a>
+
+            {% if mais_nova %}
+            <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('novidades.novidade', slug=mais_nova.slug) }}">
+                {{ mais_nova.titulo }}<i class="fas fa-arrow-right ms-1"></i>
+            </a>
+            {% else %}<span></span>{% endif %}
+        </div>
+
+    </div>
+</div>
+
+{% endblock %}

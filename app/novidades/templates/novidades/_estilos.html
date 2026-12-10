@@ -1,0 +1,197 @@
+{# Estilos das telas de novidades (lista, detalhe e carrossel do base.html). #}
+<style>
+    .nov-hero {
+        --nov-c1: #041c40; --nov-c2: #0b7f8f;
+        position: relative;
+        overflow: hidden;
+        border-radius: 1rem;
+        padding: 2.25rem 2rem;
+        color: #fff;
+        background: linear-gradient(120deg, var(--nov-c1) 0%, var(--nov-c2) 100%);
+        box-shadow: 0 1rem 2rem rgba(7, 45, 102, .22);
+    }
+    .nov-hero::after {
+        content: "";
+        position: absolute;
+        inset: -40% -15% auto auto;
+        width: 420px;
+        height: 420px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 70%);
+        pointer-events: none;
+    }
+    .nov-hero > * { position: relative; z-index: 1; }
+    .nov-hero-compacto { padding: 2rem 1.75rem; min-height: 100%; }
+
+    .nov-hero-icone {
+        position: absolute !important;
+        right: 1.75rem;
+        bottom: 1.25rem;
+        font-size: 6.5rem;
+        line-height: 1;
+        opacity: .14;
+        z-index: 0 !important;
+    }
+
+    .nov-selo {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        background: #fff;
+        color: var(--nov-c1);
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        font-size: .7rem;
+        padding: .3rem .7rem;
+        border-radius: 999px;
+    }
+    .nov-data { font-size: .85rem; opacity: .9; }
+
+    .nov-titulo {
+        font-size: clamp(1.8rem, 3.6vw, 2.75rem);
+        font-weight: 800;
+        margin: .75rem 0 .35rem;
+        line-height: 1.1;
+        color: #fff;
+    }
+    .nov-chamada { font-size: 1.05rem; opacity: .93; max-width: 46rem; margin-bottom: 0; }
+
+    .nov-pill {
+        display: inline-block;
+        background: rgba(255, 255, 255, .14);
+        border: 1px solid rgba(255, 255, 255, .28);
+        border-radius: 999px;
+        padding: .22rem .72rem;
+        font-size: .8rem;
+        margin: .3rem .3rem 0 0;
+    }
+
+    .nov-cta, .nov-cta-sec {
+        font-weight: 700;
+        padding: .62rem 1.25rem;
+        border-radius: .6rem;
+        transition: transform .15s ease, box-shadow .15s ease, background-color .15s ease;
+    }
+    .nov-cta { background: #fff; border: none; color: var(--nov-c1); box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .18); }
+    .nov-cta:hover, .nov-cta:focus { color: var(--nov-c1); background: #fff; transform: translateY(-2px); box-shadow: 0 .6rem 1.4rem rgba(0, 0, 0, .25); }
+    .nov-cta-sec { background: transparent; border: 1px solid rgba(255, 255, 255, .55); color: #fff; }
+    .nov-cta-sec:hover, .nov-cta-sec:focus { color: #fff; background: rgba(255, 255, 255, .14); }
+
+    .nov-secao { margin: 1.75rem 0 1rem; font-weight: 700; color: var(--atlas-text); }
+
+    .nov-card {
+        height: 100%;
+        border: 1px solid var(--atlas-border);
+        border-radius: .85rem;
+        padding: 1.1rem;
+        background: var(--atlas-surface);
+        color: var(--atlas-text);
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .nov-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1.2rem rgba(7, 45, 102, .12); }
+    .nov-card > i { font-size: 1.5rem; color: var(--atlas-accent); margin-bottom: .5rem; }
+    .nov-card h6 { font-weight: 700; color: var(--atlas-text); margin-bottom: .35rem; }
+    .nov-card p { font-size: .9rem; color: var(--atlas-muted); margin: 0; }
+
+    .nov-passo { display: flex; gap: .75rem; align-items: flex-start; margin-bottom: .6rem; }
+    .nov-passo > span {
+        flex: 0 0 1.6rem;
+        height: 1.6rem;
+        border-radius: 50%;
+        background: var(--atlas-accent);
+        color: #fff;
+        font-weight: 700;
+        font-size: .85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* ---- Lista por data (linha do tempo) ---- */
+    .nov-linha { position: relative; padding-left: 2rem; }
+    .nov-linha::before {
+        content: "";
+        position: absolute;
+        left: .55rem;
+        top: .4rem;
+        bottom: .4rem;
+        width: 2px;
+        background: var(--atlas-border);
+    }
+    .nov-dia { position: relative; margin-bottom: 1.75rem; }
+    .nov-dia::before {
+        content: "";
+        position: absolute;
+        left: -1.82rem;
+        top: .3rem;
+        width: .9rem;
+        height: .9rem;
+        border-radius: 50%;
+        background: var(--atlas-accent);
+        box-shadow: 0 0 0 4px var(--atlas-surface);
+    }
+    .nov-dia-titulo { font-weight: 700; color: var(--atlas-text); margin-bottom: .75rem; }
+    .nov-dia-titulo small { font-weight: 400; color: var(--atlas-muted); }
+
+    .nov-item {
+        display: flex;
+        gap: 1rem;
+        align-items: stretch;
+        border: 1px solid var(--atlas-border);
+        border-radius: .9rem;
+        background: var(--atlas-surface);
+        overflow: hidden;
+        text-decoration: none;
+        color: var(--atlas-text);
+        margin-bottom: .75rem;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .nov-item:hover { color: var(--atlas-text); transform: translateY(-2px); box-shadow: 0 .5rem 1.2rem rgba(7, 45, 102, .12); }
+    .nov-item-icone {
+        flex: 0 0 5.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        color: #fff;
+        background: linear-gradient(140deg, var(--nov-c1), var(--nov-c2));
+    }
+    .nov-item-corpo { padding: 1rem 1rem 1rem 0; flex: 1; }
+    .nov-item-corpo h5 { font-weight: 700; margin-bottom: .25rem; }
+    .nov-item-corpo p { color: var(--atlas-muted); margin-bottom: .4rem; font-size: .93rem; }
+    .nov-item-mais { font-size: .85rem; font-weight: 600; color: var(--atlas-accent); }
+    .nov-item-tag {
+        display: inline-block;
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: #fff;
+        background: #d0263a;
+        border-radius: 999px;
+        padding: .1rem .5rem;
+        margin-left: .4rem;
+        vertical-align: middle;
+    }
+
+    /* ---- Carrossel do modal ---- */
+    #novidadesModal .modal-content { overflow: hidden; }
+    #novidadesModal .nov-hero { border-radius: 0; box-shadow: none; padding: 2.25rem 4.25rem 3.25rem; }
+    #novidadesModal .carousel-control-prev,
+    #novidadesModal .carousel-control-next { width: 3.5rem; opacity: .85; z-index: 2; }
+    #novidadesModal .carousel-indicators { margin-bottom: .9rem; z-index: 2; }
+    #novidadesModal .carousel-indicators [data-bs-target] { width: .6rem; height: .6rem; border-radius: 50%; border: 0; }
+    .nov-contador { font-size: .85rem; color: var(--atlas-muted); }
+
+    @media (max-width: 575.98px) {
+        .nov-hero { padding: 1.75rem 1.25rem; }
+        #novidadesModal .nov-hero { padding: 1.75rem 2.75rem 3rem; }
+        .nov-hero-icone { font-size: 4.5rem; }
+        .nov-item-icone { flex-basis: 4rem; font-size: 1.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .nov-card, .nov-cta, .nov-cta-sec, .nov-item { transition: none; }
+    }
+</style>

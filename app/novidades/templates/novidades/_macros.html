@@ -1,0 +1,48 @@
+{# Peças comuns das novidades: botão principal e cartão de chamada (hero). #}
+
+{% macro botao_acao(item, classe='btn nov-cta') -%}
+    {%- set a = item.acao -%}
+    {%- if a.offcanvas -%}
+        <button type="button" class="{{ classe }}" data-bs-toggle="offcanvas" data-bs-target="#{{ a.offcanvas }}"
+                aria-controls="{{ a.offcanvas }}" data-nov-fecha-modal>
+            <i class="{{ a.icone }} me-2"></i>{{ a.rotulo }}
+        </button>
+    {%- elif a.url -%}
+        <a href="{{ a.url }}" target="_blank" rel="noopener" class="{{ classe }}">
+            <i class="{{ a.icone }} me-2"></i>{{ a.rotulo }}
+            <i class="fas fa-external-link-alt ms-2 small opacity-75"></i>
+        </a>
+    {%- else -%}
+        <a href="{{ url_for(a.endpoint) }}" class="{{ classe }}">
+            <i class="{{ a.icone }} me-2"></i>{{ a.rotulo }}
+        </a>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro hero(item, titulo_tag='h2', compacto=False, saiba_mais=False) -%}
+<div class="nov-hero{% if compacto %} nov-hero-compacto{% endif %}"
+     style="--nov-c1: {{ item.cor[0] }}; --nov-c2: {{ item.cor[1] }};">
+    <div class="nov-hero-icone" aria-hidden="true"><i class="{{ item.icone }}"></i></div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="nov-selo"><i class="fas fa-bolt"></i> Novo no Atlas</span>
+        <span class="nov-data"><i class="far fa-calendar me-1"></i>{{ item.data | data_extenso }}</span>
+    </div>
+    <{{ titulo_tag }} class="nov-titulo">{{ item.titulo }}</{{ titulo_tag }}>
+    <p class="nov-chamada">{{ item.resumo }}</p>
+
+    {% if item.destaques %}
+    <div class="mt-2">
+        {% for d in item.destaques %}<span class="nov-pill">{{ d }}</span>{% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
+        {{ botao_acao(item) }}
+        {% if saiba_mais %}
+        <a href="{{ url_for('novidades.novidade', slug=item.slug) }}" class="btn nov-cta-sec">
+            Saiba mais<i class="fas fa-arrow-right ms-2"></i>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{%- endmacro %}
